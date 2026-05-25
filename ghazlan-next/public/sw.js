@@ -53,6 +53,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Intercept and cache Map Tiles for offline use
+  const isMapTile = url.hostname.includes('tile.openstreetmap.org') ||
+                    url.hostname.includes('arcgisonline.com') ||
+                    url.hostname.includes('cartocdn.com');
+
+  if (isMapTile) {
+    event.respondWith(
+      caches.open('ghazlan-map-tiles-v1').then((cache) => {
+        return cache.match(event.request).then((cachedResponse) => {
+          if (cachedResponse) {
+            return cachedResponse;
+          }
+          return fetch(event.request).then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(event.request, networkResponse.clone());
+            }
+            return networkResponse;
+          }).catch(() => {
+            // Fail silently
+          });
+        });
+      })
+    );
+    return;
+  }
+
   // 2. Do not intercept document navigation (full page reloads)
   if (event.request.mode === 'navigate') {
     return;
