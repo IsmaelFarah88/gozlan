@@ -63,9 +63,9 @@ export default function AdminMikroTik() {
         {servers.map(server => {
           const isOnline = server.connection?.success;
           return (
-            <div key={server.id} style={{
+            <div key={server.id} className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center" style={{
               background: '#111', borderRadius: 15, border: `1px solid ${isOnline ? '#22c55e' : '#ef4444'}`,
-              padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              padding: 20,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
                 <i className="fas fa-server" style={{ fontSize: 32, color: isOnline ? '#22c55e' : '#ef4444' }} />
@@ -135,7 +135,7 @@ export default function AdminMikroTik() {
         })}
       </div>
 
-      <div style={{ display: 'flex', gap: 10, marginTop: 25 }}>
+      <div className="flex flex-col sm:flex-row gap-3 mt-[25px]">
         <button onClick={async () => {
           setResult('جاري الفصل...');
           const res = await fetch('/api/mikrotik/disconnect', { method: 'POST' });

@@ -25,6 +25,7 @@ const navItems: Record<string, Array<{ href: string; icon: string; label: string
     { href: '/admin/tickets', icon: 'fa-headset', label: 'تذاكر الدعم' },
     { href: '/admin/sales', icon: 'fa-chart-line', label: 'التقارير' },
     { href: '/admin/mikrotik', icon: 'fa-server', label: 'الميكروتك' },
+    { href: '/admin/map', icon: 'fa-map-location-dot', label: 'خريطة الشبكة' },
     { href: '/admin/broadcast', icon: 'fa-bullhorn', label: 'تعميم' },
     { href: '/admin/settings', icon: 'fa-gear', label: 'الإعدادات' },
     { href: '/admin/chat', icon: 'fa-comments', label: 'الدردشة' },
@@ -33,6 +34,7 @@ const navItems: Record<string, Array<{ href: string; icon: string; label: string
   employee: [
     { href: '/employee', icon: 'fa-chart-simple', label: 'الرئيسية' },
     { href: '/admin/subscribers', icon: 'fa-address-book', label: 'المشتركين' },
+    { href: '/employee/map', icon: 'fa-map-location-dot', label: 'خريطة الشبكة' },
     { href: '/admin/expiring', icon: 'fa-clock', label: 'قريبو الانتهاء' },
     { href: '/employee/billing', icon: 'fa-cash-register', label: 'الدفع والفواتير' },
     { href: '/employee/tickets', icon: 'fa-headset', label: 'تذاكر الدعم' },

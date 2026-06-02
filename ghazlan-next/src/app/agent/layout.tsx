@@ -22,13 +22,15 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
       })
       .then((data) => {
         if (data.user.role !== 'agent' && data.user.role !== 'admin') {
-          router.push('/login');
+          window.location.href = '/login';
           return;
         }
         setUser(data.user);
         setLoading(false);
       })
-      .catch(() => router.push('/login'));
+      .catch(() => {
+        window.location.href = '/login';
+      });
   }, [router]);
 
   if (loading) {

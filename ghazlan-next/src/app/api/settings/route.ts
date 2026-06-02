@@ -11,7 +11,15 @@ export async function GET() {
     }
 
     const rows = await query<Array<RowDataPacket>>('SELECT * FROM settings WHERE id = 1');
-    return NextResponse.json({ settings: rows[0] || {} });
+    const settings = rows[0] || {};
+    if (settings.landing_settings && typeof settings.landing_settings === 'string') {
+      try {
+        settings.landing_settings = JSON.parse(settings.landing_settings);
+      } catch (e) {
+        console.error('Error parsing landing_settings:', e);
+      }
+    }
+    return NextResponse.json({ settings });
   } catch (error) {
     return NextResponse.json({ error: 'خطأ في الخادم' }, { status: 500 });
   }
@@ -43,6 +51,14 @@ export async function POST(request: Request) {
         sets.push(`${field} = ?`);
         params.push(Number(data[field]));
       }
+    }
+
+    if (data.landing_settings !== undefined) {
+      sets.push('landing_settings = ?');
+      const val = typeof data.landing_settings === 'object'
+        ? JSON.stringify(data.landing_settings)
+        : String(data.landing_settings);
+      params.push(val);
     }
 
     const existing = await query<Array<RowDataPacket>>('SELECT id FROM settings WHERE id = 1');

@@ -171,7 +171,7 @@ export default function PppoePage() {
       {showForm && (
         <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', padding: 20, marginBottom: 20 }}>
           <h3 style={{ color: '#d4af37', margin: '0 0 15px 0' }}>إضافة حساب PPP</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-[12px]">
             <div>
               <label style={{ display: 'block', color: '#888', fontSize: 13, marginBottom: 5 }}>اسم المستخدم *</label>
               <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} style={{ width: '100%', padding: 10, borderRadius: 10, border: '1px solid #333', background: '#0c0c0c', color: '#fff' }} />
@@ -217,7 +217,7 @@ export default function PppoePage() {
       {loading ? (
         <div style={{ textAlign: 'center', color: '#666', padding: 40 }}>جاري التحميل...</div>
       ) : tab === 'active' ? (
-        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflow: 'hidden' }}>
+        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflowX: 'auto' }}>
           <div style={{ background: '#222', padding: '12px 20px', color: '#d4af37', fontWeight: 700 }}>
             <i className="fas fa-wifi" /> المتصلون حالياً ({active.length})
           </div>
@@ -254,7 +254,7 @@ export default function PppoePage() {
           </table>
         </div>
       ) : (
-        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflow: 'hidden' }}>
+        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflowX: 'auto' }}>
           <div style={{ background: '#222', padding: '12px 20px', color: '#d4af37', fontWeight: 700 }}>
             <i className="fas fa-key" /> حسابات PPP ({secrets.length})
           </div>

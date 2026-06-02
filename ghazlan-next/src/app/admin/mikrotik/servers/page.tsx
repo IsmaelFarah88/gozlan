@@ -78,7 +78,7 @@ export default function MikroTikServers() {
       {showForm && (
         <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', padding: 25, marginBottom: 25 }}>
           <h3 style={{ color: '#d4af37', margin: '0 0 20px 0' }}>{editId ? 'تعديل السيرفر' : 'إضافة سيرفر جديد'}</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[15px]">
             <div>
               <label style={{ display: 'block', color: '#888', fontSize: 13, marginBottom: 5 }}>الاسم *</label>
               <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="السيرفر الرئيسي" style={{ width: '100%', padding: 10, borderRadius: 10, border: '1px solid #333', background: '#0c0c0c', color: '#fff' }} />
@@ -137,7 +137,7 @@ export default function MikroTikServers() {
           const tr = testResult[s.id];
           return (
             <div key={s.id} style={{ background: '#111', borderRadius: 15, border: '1px solid #333', padding: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <i className="fas fa-server" style={{ fontSize: 20, color: s.is_active ? '#22c55e' : '#ef4444' }} />

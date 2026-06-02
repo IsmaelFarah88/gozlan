@@ -80,7 +80,7 @@ export default function EditSubscriber() {
       )}
 
       <form onSubmit={handleSave} style={{ background: '#111', border: '1px solid #333', borderRadius: 15, padding: 25 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label style={{ color: '#888', fontSize: 13, display: 'block', marginBottom: 4 }}>نوع الاتصال</label>
             <select className="input-field" value={form.connection_type} onChange={e => setForm({ ...form, connection_type: e.target.value })}>
@@ -139,7 +139,7 @@ export default function EditSubscriber() {
               <option value="expired">🔴 منتهي</option>
             </select>
           </div>
-          <div style={{ gridColumn: 'span 2' }}>
+          <div className="col-span-1 sm:col-span-2">
             <label style={{ color: '#888', fontSize: 13, display: 'block', marginBottom: 4 }}>ملاحظات</label>
             <textarea className="input-field" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} style={{ width: '100%', minHeight: 60, resize: 'vertical', fontFamily: 'inherit' }} />
           </div>

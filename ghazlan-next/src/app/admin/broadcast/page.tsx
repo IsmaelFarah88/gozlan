@@ -70,7 +70,7 @@ export default function AdminBroadcast() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 30 }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-[30px]">
         {/* Form controls */}
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div style={{ background: '#111', border: '1px solid #222', borderRadius: 20, padding: 25 }}>
@@ -103,7 +103,7 @@ export default function AdminBroadcast() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[15px]">
                 <div>
                   <label style={{ color: '#aaa', fontSize: 13, display: 'block', marginBottom: 6 }}>الجمهور المستهدف</label>
                   <select

@@ -124,7 +124,7 @@ export default function AdminAgents() {
 
       {showAdd && (
         <div style={{ background: '#111', border: '1px solid #d4af37', borderRadius: 15, padding: 20, marginBottom: 20 }}>
-          <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
             <input className="input-field" placeholder="اسم المستخدم" value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} required />
             <input className="input-field" type="password" placeholder="كلمة المرور" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required />
             <input className="input-field" placeholder="الاسم الكامل" value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} required />
@@ -174,14 +174,14 @@ export default function AdminAgents() {
                 {loadingDetails ? (
                   <p style={{ color: '#666', textAlign: 'center', padding: 20 }}>جاري التحميل...</p>
                 ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[15px]">
                     {/* Settings Form */}
                     <div style={{ background: '#0a0a0a', borderRadius: 12, border: '1px solid #222', padding: 15, gridColumn: 'span 2' }}>
                       <h4 style={{ color: '#d4af37', margin: '0 0 10px 0', fontSize: 14 }}>
                         <i className="fas fa-cog" /> إعدادات الوكيل والعمولة
                       </h4>
                       {editingAgent && (
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-[12px]">
                           <div>
                             <label style={{ color: '#888', fontSize: 11, display: 'block', marginBottom: 4 }}>الاسم الكامل</label>
                             <input className="input-field" value={editingAgent.full_name} onChange={e => setEditingAgent({ ...editingAgent, full_name: e.target.value })} />

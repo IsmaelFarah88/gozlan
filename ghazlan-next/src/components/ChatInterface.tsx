@@ -205,23 +205,20 @@ export default function ChatInterface({ role, newConvTitle }: ChatInterfaceProps
   };
 
   return (
-    <div style={{
-      display: 'flex',
-      gap: 20,
+    <div className="flex flex-col md:flex-row gap-5" style={{
       height: 'calc(100vh - 280px)',
       minHeight: 400,
     }}>
       {/* Conversation sidebar */}
       {showSidebar && (
-        <div style={{
-          width: role === 'admin' ? 300 : 280,
-          background: '#111',
-          borderRadius: 15,
-          border: '1px solid #333',
-          display: 'flex',
-          flexDirection: 'column',
-          flexShrink: 0,
-        }}>
+        <div 
+          className={`${selectedConv && !showSidebar ? 'hidden md:flex' : 'flex'} w-full md:w-[280px] lg:w-[300px] flex-col shrink-0`}
+          style={{
+            background: '#111',
+            borderRadius: 15,
+            border: '1px solid #333',
+          }}
+        >
           <div style={{
             padding: 15,
             borderBottom: '1px solid #222',
@@ -293,15 +290,15 @@ export default function ChatInterface({ role, newConvTitle }: ChatInterfaceProps
       )}
 
       {/* Messages area */}
-      <div style={{
-        flex: 1,
-        background: '#111',
-        borderRadius: 15,
-        border: '1px solid #333',
-        display: 'flex',
-        flexDirection: 'column',
-        minWidth: 0,
-      }}>
+      <div 
+        className={`${!selectedConv || (selectedConv && showSidebar) ? 'hidden md:flex' : 'flex'} flex-1 flex-col`}
+        style={{
+          background: '#111',
+          borderRadius: 15,
+          border: '1px solid #333',
+          minWidth: 0,
+        }}
+      >
         {selectedConv ? (
           <>
             {/* Conversation header */}
@@ -316,6 +313,16 @@ export default function ChatInterface({ role, newConvTitle }: ChatInterfaceProps
                 <button
                   onClick={() => setShowSidebar(true)}
                   style={{ background: 'none', border: 'none', color: '#d4af37', cursor: 'pointer', fontSize: 18 }}
+                  className="md:hidden"
+                  title="العودة للمحادثات"
+                >
+                  <i className="fas fa-chevron-right" />
+                </button>
+                <button
+                  onClick={() => setShowSidebar(!showSidebar)}
+                  style={{ background: 'none', border: 'none', color: '#d4af37', cursor: 'pointer', fontSize: 18 }}
+                  className="hidden md:inline-block"
+                  title="توسيع/تصغير القائمة"
                 >
                   <i className="fas fa-bars" />
                 </button>

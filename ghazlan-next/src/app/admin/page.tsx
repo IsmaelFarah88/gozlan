@@ -179,26 +179,28 @@ export default function AdminDashboard() {
           {recentPayments.length === 0 ? (
             <p style={{ color: '#666', textAlign: 'center', padding: 20 }}>لا توجد مدفوعات بعد</p>
           ) : (
-            <table className="data-table" style={{ fontSize: 13 }}>
-              <thead>
-                <tr>
-                  <th>المشترك</th>
-                  <th>المبلغ</th>
-                  <th>الدافع</th>
-                  <th>التاريخ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentPayments.map((bill: any) => (
-                  <tr key={bill.id}>
-                    <td style={{ color: '#d4af37' }}>{bill.subscriber_name || bill.subscriber_username}</td>
-                    <td style={{ color: '#22c55e', fontWeight: 700 }}>{new Intl.NumberFormat('ar-SA').format(bill.amount_paid)}</td>
-                    <td style={{ color: '#aaa' }}>{bill.payer_name || '—'}</td>
-                    <td style={{ color: '#666', fontSize: 11 }}>{bill.paid_at ? new Date(bill.paid_at).toLocaleDateString('ar-SA') : '—'}</td>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="data-table" style={{ fontSize: 13 }}>
+                <thead>
+                  <tr>
+                    <th>المشترك</th>
+                    <th>المبلغ</th>
+                    <th>الدافع</th>
+                    <th>التاريخ</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {recentPayments.map((bill: any) => (
+                    <tr key={bill.id}>
+                      <td style={{ color: '#d4af37' }}>{bill.subscriber_name || bill.subscriber_username}</td>
+                      <td style={{ color: '#22c55e', fontWeight: 700 }}>{new Intl.NumberFormat('ar-SA').format(bill.amount_paid)}</td>
+                      <td style={{ color: '#aaa' }}>{bill.payer_name || '—'}</td>
+                      <td style={{ color: '#666', fontSize: 11 }}>{bill.paid_at ? new Date(bill.paid_at).toLocaleDateString('ar-SA') : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 
@@ -209,24 +211,26 @@ export default function AdminDashboard() {
           {pendingBills.length === 0 ? (
             <p style={{ color: '#666', textAlign: 'center', padding: 20 }}>لا توجد فواتير معلقة</p>
           ) : (
-            <table className="data-table" style={{ fontSize: 13 }}>
-              <thead>
-                <tr>
-                  <th>المشترك</th>
-                  <th>المبلغ</th>
-                  <th>تاريخ الاستحقاق</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pendingBills.map((bill: any) => (
-                  <tr key={bill.id}>
-                    <td style={{ color: '#d4af37' }}>{bill.subscriber_name || bill.subscriber_username}</td>
-                    <td style={{ color: '#f59e0b', fontWeight: 700 }}>{new Intl.NumberFormat('ar-SA').format(bill.amount)}</td>
-                    <td style={{ color: '#666', fontSize: 11 }}>{bill.due_date ? new Date(bill.due_date).toLocaleDateString('ar-SA') : '—'}</td>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="data-table" style={{ fontSize: 13 }}>
+                <thead>
+                  <tr>
+                    <th>المشترك</th>
+                    <th>المبلغ</th>
+                    <th>تاريخ الاستحقاق</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {pendingBills.map((bill: any) => (
+                    <tr key={bill.id}>
+                      <td style={{ color: '#d4af37' }}>{bill.subscriber_name || bill.subscriber_username}</td>
+                      <td style={{ color: '#f59e0b', fontWeight: 700 }}>{new Intl.NumberFormat('ar-SA').format(bill.amount)}</td>
+                      <td style={{ color: '#666', fontSize: 11 }}>{bill.due_date ? new Date(bill.due_date).toLocaleDateString('ar-SA') : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

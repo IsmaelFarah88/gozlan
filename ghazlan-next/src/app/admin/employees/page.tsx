@@ -50,7 +50,7 @@ export default function AdminEmployees() {
 
       {showAdd && (
         <div style={{ background: '#111', border: '1px solid #d4af37', borderRadius: 15, padding: 20, marginBottom: 20 }}>
-          <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
             <input className="input-field" placeholder="اسم المستخدم" value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} required />
             <input className="input-field" type="password" placeholder="كلمة المرور" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required />
             <input className="input-field" placeholder="الاسم الكامل" value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} required />

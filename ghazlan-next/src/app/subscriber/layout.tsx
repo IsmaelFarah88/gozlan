@@ -22,13 +22,15 @@ export default function SubscriberLayout({ children }: { children: React.ReactNo
       })
       .then((data) => {
         if (data.user.role !== 'subscriber' && data.user.role !== 'admin') {
-          router.push('/login');
+          window.location.href = '/login';
           return;
         }
         setUser(data.user);
         setLoading(false);
       })
-      .catch(() => router.push('/login'));
+      .catch(() => {
+        window.location.href = '/login';
+      });
   }, [router]);
 
   if (loading) {

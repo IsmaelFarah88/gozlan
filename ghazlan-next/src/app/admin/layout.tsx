@@ -22,14 +22,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       })
       .then((data) => {
         if (data.user.role !== 'admin') {
-          router.push('/login');
+          window.location.href = '/login';
           return;
         }
         setUser(data.user);
         setLoading(false);
       })
       .catch(() => {
-        router.push('/login');
+        window.location.href = '/login';
       });
   }, [router]);
 

@@ -211,7 +211,7 @@ export default function AdminSubscribers() {
               <h4 style={{ color: '#d4af37', marginBottom: 15, fontSize: 16 }}>
                 <i className="fas fa-id-card" /> بيانات شخصية
               </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 <div>
                   <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>الاسم الكامل</label>
                   <input className="input-field" placeholder="الاسم الكامل" value={form.fullname} onChange={e => setForm({ ...form, fullname: e.target.value })} required />
@@ -232,7 +232,7 @@ export default function AdminSubscribers() {
               <h4 style={{ color: '#d4af37', marginBottom: 15, fontSize: 16 }}>
                 <i className="fas fa-server" /> بيانات الاتصال والمخدم
               </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr 1fr', gap: 12 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                 <div>
                   <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>نوع الاتصال</label>
                   <select className="input-field" value={form.connection_type} onChange={e => handleConnectionTypeChange(e.target.value)}>
@@ -298,7 +298,7 @@ export default function AdminSubscribers() {
               <h4 style={{ color: '#d4af37', marginBottom: 15, fontSize: 16 }}>
                 <i className="fas fa-phone" /> معلومات الاتصال والانتهاء
               </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 <div>
                   <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>رقم الهاتف</label>
                   <input className="input-field" placeholder="09xxxxxxxx" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
@@ -331,7 +331,7 @@ export default function AdminSubscribers() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
         {subscribers.map((sub) => {
           const daysLeft = Math.floor((new Date(sub.expiry_date).getTime() - Date.now()) / 86400000);
           const statusColor = daysLeft < 0 ? '#ef4444' : daysLeft <= 3 ? '#d4af37' : '#22c55e';

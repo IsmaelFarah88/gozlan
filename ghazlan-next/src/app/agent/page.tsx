@@ -284,7 +284,7 @@ export default function AgentDashboard() {
                 color: message.includes('✅') ? '#22c55e' : '#ef4444',
                 padding: 12, borderRadius: 12, marginBottom: 15, fontSize: 14, fontWeight: 700, textAlign: 'center'
               }}>{message}</div>}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15, marginBottom: 15 }}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-[15px] mb-[15px]">
                 <div>
                   <label style={{ display: 'block', color: '#888', fontSize: 12, marginBottom: 5 }}>اسم المشترك أو الوصف</label>
                   <input
@@ -510,7 +510,7 @@ export default function AgentDashboard() {
               <form onSubmit={handleCreateSubAgent} style={{ background: '#0a0a0a', padding: 20, borderRadius: 15, border: '1px dashed #d4af37', marginBottom: 20 }}>
                 <h5 style={{ color: '#d4af37', marginTop: 0, marginBottom: 12 }}>إنشاء حساب وكيل فرعي</h5>
                 {message && <div style={{ background: 'rgba(212,175,55,0.1)', color: '#d4af37', padding: 10, borderRadius: 8, marginBottom: 10, textAlign: 'center', fontSize: 12 }}>{message}</div>}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 15 }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] mb-[15px]">
                   <input className="input-field" placeholder="اسم المستخدم" value={subAgentForm.username} onChange={e => setSubAgentForm({ ...subAgentForm, username: e.target.value })} required />
                   <input className="input-field" type="password" placeholder="كلمة المرور" value={subAgentForm.password} onChange={e => setSubAgentForm({ ...subAgentForm, password: e.target.value })} required />
                   <input className="input-field" placeholder="الاسم الكامل" value={subAgentForm.full_name} onChange={e => setSubAgentForm({ ...subAgentForm, full_name: e.target.value })} required />
@@ -637,7 +637,7 @@ export default function AgentDashboard() {
                         </span>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: 12, borderTop: '1px solid #1a1a1a', paddingTop: 10, color: '#ccc' }}>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]" style={{ fontSize: 12, borderTop: '1px solid #1a1a1a', paddingTop: 10, color: '#ccc' }}>
                         <div>
                           <span style={{ color: '#666' }}>نوع الاتصال:</span>{' '}
                           <strong style={{ color: '#fff' }}>

@@ -74,7 +74,7 @@ export default function AdminSales() {
       </div>
 
       {view !== 'monthly' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15, marginBottom: 20 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[15px] mb-[20px]">
           <div style={{ background: '#1a1a1a', borderRight: '5px solid #22c55e', padding: '15px 20px', borderRadius: 10 }}>
             <span style={{ color: '#888', fontSize: 13 }}>💵 الإجمالي</span>
             <h2 style={{ color: '#22c55e', margin: '5px 0 0' }}>
@@ -107,7 +107,7 @@ export default function AdminSales() {
           {months.length === 0 && <p style={{ color: '#666', textAlign: 'center', padding: 40 }}>لا توجد مبيعات</p>}
         </div>
       ) : (
-        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflow: 'hidden' }}>
+        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflowX: 'auto' }}>
           <table className="data-table" style={{ fontSize: 13 }}>
             <thead>
               <tr>

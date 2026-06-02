@@ -113,14 +113,14 @@ export default function AdminWallets() {
 
   return (
     <div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-[20px]">
         <div style={{ background: '#111', border: '1px solid #333', borderRadius: 15, padding: 20 }}>
           <h3 style={{ color: '#d4af37', marginBottom: 15 }}>
             <i className="fas fa-money-bill-transfer" /> شحن رصيد المحافظ (وكيل / موظف / مشترك)
           </h3>
           <form onSubmit={handleTransfer}>
             {/* Filters */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] mb-[12px]">
               <div>
                 <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>تصفية حسب الفئة</label>
                 <select 

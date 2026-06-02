@@ -48,18 +48,18 @@ export default function EmployeeDashboard() {
 
   return (
     <div style={{ fontFamily: 'Cairo, sans-serif' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 15, marginBottom: 25 }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-[15px] mb-[25px]">
         <StatsCard icon="fa-money-bill-wave" label="تم التحصيل اليوم" value={`${stats.today_collected.toLocaleString('ar-SA')} ل.س`} color="#22c55e" />
         <StatsCard icon="fa-clock" label="فواتير معلقة" value={stats.pending_bills} color="#f59e0b" />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 25 }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px] mb-[25px]">
         {/* Quick Actions */}
         <div style={{ background: '#1a1a1a', borderRadius: 15, border: '1px solid #333', padding: 20 }}>
           <h3 style={{ color: '#d4af37', marginBottom: 15 }}>
             <i className="fas fa-bullhorn" /> الإجراءات السريعة
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[15px]">
             <a href="/employee/billing" style={{
               background: 'linear-gradient(45deg, #c5a059, #8c6d31)', color: '#000',
               padding: 20, borderRadius: 15, textDecoration: 'none', fontWeight: 900,

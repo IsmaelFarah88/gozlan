@@ -206,9 +206,14 @@ export default function AgentPrintLedger() {
         }
         .stats-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(2, 1fr);
           gap: 15px;
           margin-bottom: 25px;
+        }
+        @media (min-width: 768px) {
+          .stats-grid {
+            grid-template-columns: repeat(4, 1fr);
+          }
         }
         .stats-card {
           border: 1px solid #ccc;
@@ -244,7 +249,7 @@ export default function AgentPrintLedger() {
         </div>
 
         {/* Profile Details */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20, background: '#fbfbfb', border: '1px solid #eee', padding: 15, borderRadius: 8 }}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px] mb-[20px]" style={{ background: '#fbfbfb', border: '1px solid #eee', padding: 15, borderRadius: 8 }}>
           <div>
             <h3 style={{ margin: '0 0 10px 0', fontSize: 14, borderBottom: '1px solid #ddd', paddingBottom: 5, color: '#c5a059' }}>بيانات الوكيل</h3>
             <div>الاسم الكامل: <strong>{agent.full_name}</strong></div>

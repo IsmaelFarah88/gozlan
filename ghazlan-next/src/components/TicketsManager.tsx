@@ -180,11 +180,11 @@ export default function TicketsManager({ role }: TicketsManagerProps) {
             {selectedTicket.description}
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15, marginBottom: 20 }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-[15px] mb-[20px]">
             {/* Status Control */}
             <div style={{ background: '#0a0a0a', border: '1px solid #222', padding: 15, borderRadius: 12 }}>
               <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 6 }}>حالة التذكرة</label>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {['open', 'in_progress', 'resolved', 'closed'].map(s => {
                   const labels: Record<string, string> = { open: 'مفتوحة', in_progress: 'قيد المعالجة', resolved: 'محلولة', closed: 'مغلقة' };
                   const colors: Record<string, string> = { open: '#d4af37', in_progress: '#38bdf8', resolved: '#22c55e', closed: '#888' };
@@ -194,7 +194,7 @@ export default function TicketsManager({ role }: TicketsManagerProps) {
                       key={s}
                       onClick={() => handleUpdateStatus(s)}
                       style={{
-                        flex: 1, padding: '8px 4px', fontSize: 12, cursor: 'pointer', borderRadius: 8, fontWeight: 700,
+                        width: '100%', padding: '8px 4px', fontSize: 12, cursor: 'pointer', borderRadius: 8, fontWeight: 700,
                         border: active ? `1px solid ${colors[s]}` : '1px solid #333',
                         background: active ? `${colors[s]}22` : 'transparent',
                         color: active ? colors[s] : '#888'

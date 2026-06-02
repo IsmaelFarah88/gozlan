@@ -145,7 +145,7 @@ export default function AdminPlans() {
       {showAdd && (
         <div style={{ background: '#111', border: '1px solid #d4af37', borderRadius: 15, padding: 20, marginBottom: 20 }}>
           <h3 style={{ color: '#d4af37', marginTop: 0, marginBottom: 15, fontSize: 16 }}>إضافة باقة جديدة</h3>
-          <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
             <div>
               <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>اسم الباقة (مثال: 8M)</label>
               <input className="input-field" placeholder="اسم الباقة" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
@@ -173,7 +173,7 @@ export default function AdminPlans() {
       {editingPlan && (
         <div style={{ background: '#111', border: '1px solid #f59e0b', borderRadius: 15, padding: 20, marginBottom: 20 }}>
           <h3 style={{ color: '#f59e0b', marginTop: 0, marginBottom: 15, fontSize: 16 }}>تعديل الباقة: {editingPlan.name}</h3>
-          <form onSubmit={handleEdit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <form onSubmit={handleEdit} className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
             <div>
               <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>اسم الباقة</label>
               <input className="input-field" value={editingPlan.name} onChange={e => setEditingPlan({ ...editingPlan, name: e.target.value })} required />
