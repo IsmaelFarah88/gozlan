@@ -93,12 +93,12 @@ export default function AdminSales() {
       {view === 'monthly' ? (
         <div style={{ display: 'grid', gap: 10 }}>
           {months.map((m: any) => (
-            <div key={m.month} style={{ background: '#111', border: '1px solid #222', borderRadius: 12, padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div key={m.month} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-[10px] p-[20px] bg-[#111] border border-[#222] rounded-[12px]">
               <div>
                 <div style={{ fontWeight: 900, color: '#d4af37', fontSize: 16 }}>{m.month}</div>
                 <div style={{ color: '#888', fontSize: 13 }}>{m.count} عملية</div>
               </div>
-              <div style={{ textAlign: 'left' }}>
+              <div className="text-right sm:text-left w-full sm:w-auto">
                 <div style={{ color: '#22c55e', fontWeight: 700 }}>{Number(m.total).toLocaleString('ar-SA')} ل.س</div>
                 {Number(m.total_debt) > 0 && <div style={{ color: '#f59e0b', fontSize: 12 }}>ديون: {Number(m.total_debt).toLocaleString('ar-SA')}</div>}
               </div>
@@ -107,8 +107,8 @@ export default function AdminSales() {
           {months.length === 0 && <p style={{ color: '#666', textAlign: 'center', padding: 40 }}>لا توجد مبيعات</p>}
         </div>
       ) : (
-        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflowX: 'auto' }}>
-          <table className="data-table" style={{ fontSize: 13 }}>
+        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflowX: 'auto', width: '100%' }}>
+          <table className="data-table" style={{ fontSize: 13, minWidth: 750 }}>
             <thead>
               <tr>
                 <th>المشترك</th>

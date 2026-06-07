@@ -38,6 +38,8 @@ interface Plan {
 export default function AdminSubscribers() {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [search, setSearch] = useState('');
+  const [filterRunNet, setFilterRunNet] = useState('');
+  const [filterServer, setFilterServer] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [plansList, setPlansList] = useState<Plan[]>([]);
   const [allServers, setAllServers] = useState<any[]>([]);
@@ -63,18 +65,60 @@ export default function AdminSubscribers() {
     server_id: '',
     connection_type: 'pppoe',
     is_run_net: 0,
+    national_id_front: '',
+    national_id_back: '',
   });
 
-  const fetchSubscribers = async (q = '') => {
-    const url = q ? `/api/subscribers?search=${q}` : '/api/subscribers';
+  const [uploadingFront, setUploadingFront] = useState(false);
+  const [uploadingBack, setUploadingBack] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: 'national_id_front' | 'national_id_back') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (field === 'national_id_front') setUploadingFront(true);
+    else setUploadingBack(true);
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', 'id');
+
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.success) {
+        setForm(prev => ({ ...prev, [field]: data.url }));
+      } else {
+        alert(data.error || 'فشل رفع الملف');
+      }
+    } catch {
+      alert('خطأ في الاتصال بالخادم');
+    } finally {
+      if (field === 'national_id_front') setUploadingFront(false);
+      else setUploadingBack(false);
+    }
+  };
+
+  const fetchSubscribers = async (q = search, runNet = filterRunNet, serverId = filterServer) => {
+    let url = `/api/subscribers?search=${encodeURIComponent(q)}`;
+    if (runNet !== '') url += `&is_run_net=${runNet}`;
+    if (serverId !== '') url += `&server_id=${serverId}`;
     const res = await fetch(url);
     const data = await res.json();
     setSubscribers(data.subscribers || []);
   };
 
   useEffect(() => {
-    fetchSubscribers();
-    
+    const timer = setTimeout(() => {
+      fetchSubscribers(search, filterRunNet, filterServer);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search, filterRunNet, filterServer]);
+
+  useEffect(() => {
     // Fetch dynamic plans
     fetch('/api/plans').then(r => r.json()).then(data => {
       const plans = data.plans || [];
@@ -100,8 +144,6 @@ export default function AdminSubscribers() {
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
-    const timer = setTimeout(() => fetchSubscribers(e.target.value), 300);
-    return () => clearTimeout(timer);
   };
 
   // Update server list when connection type changes
@@ -151,6 +193,8 @@ export default function AdminSubscribers() {
         server_id: '',
         connection_type: 'pppoe',
         is_run_net: 0,
+        national_id_front: '',
+        national_id_back: '',
       });
       // Reset server filter
       setServerList(allServers.filter((s: any) => s.type === 'both' || s.type === 'pppoe') || []);
@@ -181,23 +225,76 @@ export default function AdminSubscribers() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20, gap: 10 }}>
-        <input
-          type="text"
-          placeholder="🔍 ابحث بالاسم، اليوزر، أو الهاتف..."
-          onChange={handleSearch}
-          style={{
-            flex: 1, padding: '12px 20px', background: '#151515', border: '2px solid #222',
-            borderRadius: 30, color: '#d4af37', fontSize: 16, textAlign: 'center', outline: 'none',
-          }}
-        />
-        <button
-          onClick={() => setShowAdd(!showAdd)}
-          className="btn-gold"
-          style={{ padding: '12px 25px', border: 'none', borderRadius: 30, cursor: 'pointer', fontWeight: 700 }}
-        >
-          <i className="fas fa-plus" /> إضافة مشترك
-        </button>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 15, marginBottom: 25 }}>
+        {/* Search & Main Action */}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            placeholder="🔍 ابحث بالاسم، اليوزر، أو الهاتف..."
+            value={search}
+            onChange={handleSearch}
+            style={{
+              flex: 1, minWidth: '250px', padding: '12px 20px', background: '#151515', border: '2px solid #222',
+              borderRadius: 30, color: '#d4af37', fontSize: 16, textAlign: 'center', outline: 'none',
+            }}
+          />
+          <button
+            onClick={() => setShowAdd(!showAdd)}
+            className="btn-gold"
+            style={{ padding: '12px 25px', border: 'none', borderRadius: 30, cursor: 'pointer', fontWeight: 700 }}
+          >
+            <i className="fas fa-plus" /> إضافة مشترك
+          </button>
+        </div>
+
+        {/* Filters and Print Action */}
+        <div style={{ display: 'flex', gap: 15, flexWrap: 'wrap', alignItems: 'center', background: '#0a0a0a', padding: 15, borderRadius: 15, border: '1px solid #222' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ color: '#888', fontSize: 13 }}>🌐 نوع الشبكة:</span>
+            <select
+              value={filterRunNet}
+              onChange={e => setFilterRunNet(e.target.value)}
+              style={{
+                background: '#151515', border: '1px solid #333', color: '#fff', padding: '8px 12px', borderRadius: 10, outline: 'none', fontSize: 13
+              }}
+            >
+              <option value="">الكل (رن نت + مايكروتك)</option>
+              <option value="1">رن نت فقط</option>
+              <option value="0">مايكروتك فقط</option>
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ color: '#888', fontSize: 13 }}>📶 السيرفر:</span>
+            <select
+              value={filterServer}
+              onChange={e => setFilterServer(e.target.value)}
+              style={{
+                background: '#151515', border: '1px solid #333', color: '#fff', padding: '8px 12px', borderRadius: 10, outline: 'none', fontSize: 13
+              }}
+            >
+              <option value="">كل السيرفرات</option>
+              {allServers.map((s: any) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div style={{ marginRight: 'auto' }}>
+            <a
+              href={`/admin/subscribers/print?search=${encodeURIComponent(search)}&is_run_net=${filterRunNet}&server_id=${filterServer}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-gold"
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none',
+                padding: '8px 20px', borderRadius: 20, fontSize: 13, fontWeight: 'bold'
+              }}
+            >
+              <i className="fas fa-print" /> طباعة العقود المفلترة (عقد لكل صفحة)
+            </a>
+          </div>
+        </div>
       </div>
 
       {showAdd && (
@@ -223,6 +320,43 @@ export default function AdminSubscribers() {
                 <div>
                   <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>تاريخ الميلاد</label>
                   <input className="input-field" type="date" value={form.birth_date} onChange={e => setForm({ ...form, birth_date: e.target.value })} />
+                </div>
+
+                <div style={{ gridColumn: 'span 1 md:span 3', display: 'flex', gap: 15, marginTop: 10, width: '100%', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1, minWidth: 200 }}>
+                    <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>صورة الهوية (الوجه الأول)</label>
+                    <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'national_id_front')} style={{ display: 'none' }} id="id_front_input" />
+                    <label htmlFor="id_front_input" style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', height: 42, border: '1px dashed #d4af37',
+                      borderRadius: 10, cursor: 'pointer', background: '#181818', color: '#d4af37', fontSize: 12, gap: 8, fontWeight: 'bold'
+                    }}>
+                      <i className="fas fa-upload" />
+                      {uploadingFront ? 'جاري الرفع...' : (form.national_id_front ? '✓ تم رفع الوجه الأول' : 'رفع الوجه الأول')}
+                    </label>
+                    {form.national_id_front && (
+                      <div style={{ marginTop: 8, position: 'relative' }}>
+                        <img src={form.national_id_front} alt="Front ID" style={{ width: '100%', maxHeight: 100, objectFit: 'contain', borderRadius: 8, border: '1px solid #333' }} />
+                        <button type="button" onClick={() => setForm(prev => ({ ...prev, national_id_front: '' }))} style={{ position: 'absolute', top: 4, left: 4, background: 'rgba(239,68,68,0.8)', border: 'none', color: '#fff', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 10 }}>×</button>
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 200 }}>
+                    <label style={{ color: '#888', fontSize: 12, display: 'block', marginBottom: 4 }}>صورة الهوية (الوجه الثاني)</label>
+                    <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'national_id_back')} style={{ display: 'none' }} id="id_back_input" />
+                    <label htmlFor="id_back_input" style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', height: 42, border: '1px dashed #d4af37',
+                      borderRadius: 10, cursor: 'pointer', background: '#181818', color: '#d4af37', fontSize: 12, gap: 8, fontWeight: 'bold'
+                    }}>
+                      <i className="fas fa-upload" />
+                      {uploadingBack ? 'جاري الرفع...' : (form.national_id_back ? '✓ تم رفع الوجه الثاني' : 'رفع الوجه الثاني')}
+                    </label>
+                    {form.national_id_back && (
+                      <div style={{ marginTop: 8, position: 'relative' }}>
+                        <img src={form.national_id_back} alt="Back ID" style={{ width: '100%', maxHeight: 100, objectFit: 'contain', borderRadius: 8, border: '1px solid #333' }} />
+                        <button type="button" onClick={() => setForm(prev => ({ ...prev, national_id_back: '' }))} style={{ position: 'absolute', top: 4, left: 4, background: 'rgba(239,68,68,0.8)', border: 'none', color: '#fff', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 10 }}>×</button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

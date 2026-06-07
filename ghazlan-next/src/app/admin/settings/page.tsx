@@ -74,7 +74,7 @@ const defaultLandingSettings = {
 };
 
 export default function AdminSettings() {
-  const [activeTab, setActiveTab] = useState<'system' | 'landing'>('system');
+  const [activeTab, setActiveTab] = useState<'system' | 'landing' | 'password'>('system');
   const [form, setForm] = useState({
     admin_phone: '',
     plan_2m_price: 15000,
@@ -95,6 +95,15 @@ export default function AdminSettings() {
     landing_settings: defaultLandingSettings
   });
   const [msg, setMsg] = useState('');
+
+  // Password change state
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const [passMsg, setPassMsg] = useState('');
+  const [passError, setPassError] = useState('');
 
   useEffect(() => {
     fetch('/api/settings').then(r => r.json()).then(data => {
@@ -118,6 +127,43 @@ export default function AdminSettings() {
     const data = await res.json();
     setMsg(data.success ? '✅ تم حفظ الإعدادات' : '❌ حدث خطأ');
     setTimeout(() => setMsg(''), 3000);
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPassMsg('');
+    setPassError('');
+
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPassError('❌ كلمات المرور الجديدة غير متطابقة');
+      return;
+    }
+
+    if (passwordForm.newPassword.length < 6) {
+      setPassError('❌ كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPassMsg('✅ تم تغيير كلمة المرور بنجاح');
+        setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      } else {
+        setPassError(`❌ ${data.error || 'حدث خطأ ما'}`);
+      }
+    } catch (err) {
+      setPassError('❌ حدث خطأ في الاتصال بالخادم');
+    }
   };
 
   const updateLandingField = (key: string, value: any) => {
@@ -188,9 +234,19 @@ export default function AdminSettings() {
         >
           🖥️ محرر الصفحة الرئيسية
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('password')}
+          className={`py-2 px-4 text-sm font-bold transition-all border-b-2 cursor-pointer ${
+            activeTab === 'password' ? 'text-[#d4af37] border-[#d4af37]' : 'text-gray-500 border-transparent hover:text-white'
+          }`}
+        >
+          🔒 تغيير كلمة المرور
+        </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      {activeTab !== 'password' ? (
+        <form onSubmit={handleSubmit} className="space-y-6">
         {activeTab === 'system' && (
           <div className="space-y-6">
             <div className="bg-[#111] border border-[#222] rounded-2xl p-4 sm:p-6 shadow-lg">
@@ -468,6 +524,42 @@ export default function AdminSettings() {
           <i className="fas fa-save" /> حفظ الإعدادات
         </button>
       </form>
+      ) : (
+        <form onSubmit={handlePasswordSubmit} className="space-y-6 max-w-md bg-[#111] border border-[#222] rounded-2xl p-4 sm:p-6 shadow-lg">
+          <h3 className="text-base sm:text-lg font-black text-[#d4af37] mb-4">🔒 تغيير كلمة مرور الحساب الإداري</h3>
+          
+          {passMsg && (
+            <div style={{ padding: 12, marginBottom: 15, borderRadius: 10, background: 'rgba(34,197,94,0.1)', color: '#22c55e', fontWeight: 700, textAlign: 'center' }}>
+              {passMsg}
+            </div>
+          )}
+          
+          {passError && (
+            <div style={{ padding: 12, marginBottom: 15, borderRadius: 10, background: 'rgba(239,68,68,0.1)', color: '#ef4444', fontWeight: 700, textAlign: 'center' }}>
+              {passError}
+            </div>
+          )}
+
+          <div>
+            <label className="text-gray-500 text-xs block mb-1">كلمة المرور الحالية</label>
+            <input className="input-field" type="password" value={passwordForm.currentPassword} onChange={e => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })} required />
+          </div>
+
+          <div>
+            <label className="text-gray-500 text-xs block mb-1">كلمة المرور الجديدة</label>
+            <input className="input-field" type="password" value={passwordForm.newPassword} onChange={e => setPasswordForm({ ...passwordForm, newPassword: e.target.value })} required />
+          </div>
+
+          <div>
+            <label className="text-gray-500 text-xs block mb-1">تأكيد كلمة المرور الجديدة</label>
+            <input className="input-field" type="password" value={passwordForm.confirmPassword} onChange={e => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })} required />
+          </div>
+
+          <button type="submit" className="btn-gold w-full px-6 py-3 border-none rounded-xl cursor-pointer font-black text-sm shadow-[0_4px_15px_rgba(212,175,55,0.2)]">
+            <i className="fas fa-key" /> تحديث كلمة المرور
+          </button>
+        </form>
+      )}
     </div>
   );
 }

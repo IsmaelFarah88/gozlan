@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 interface User {
   id: number;
@@ -115,9 +116,9 @@ export default function AdminAgents() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
+      <div className="flex flex-col sm:flex-row gap-[12px] justify-between items-start sm:items-center mb-[20px]">
         <h2 style={{ color: '#d4af37', margin: 0 }}>إدارة الوكلاء (مراكز الدفع)</h2>
-        <button onClick={() => setShowAdd(!showAdd)} className="btn-gold" style={{ padding: '10px 20px', border: 'none', borderRadius: 12, cursor: 'pointer', fontWeight: 700 }}>
+        <button onClick={() => setShowAdd(!showAdd)} className="btn-gold w-full sm:w-auto text-center" style={{ padding: '10px 20px', border: 'none', borderRadius: 12, cursor: 'pointer', fontWeight: 700 }}>
           <i className="fas fa-plus" /> إضافة وكيل
         </button>
       </div>
@@ -143,11 +144,9 @@ export default function AdminAgents() {
           <div key={agent.id}>
             <div
               onClick={() => toggleExpand(agent.id)}
+              className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-[15px] p-[20px] bg-[#111] border rounded-[15px] cursor-pointer transition-all duration-200"
               style={{
-                background: '#111', border: `1px solid ${expandedId === agent.id ? '#d4af37' : '#222'}`,
-                borderRadius: 15, padding: 20, cursor: 'pointer',
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                transition: '0.2s',
+                borderColor: expandedId === agent.id ? '#d4af37' : '#222',
               }}
             >
               <div>
@@ -158,8 +157,8 @@ export default function AdminAgents() {
                   {agent.commission_rate ? ` | عمولة: ${agent.commission_rate}%` : ''}
                 </div>
               </div>
-              <div style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: 15 }}>
-                <div>
+              <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-[15px] border-t border-[#222] sm:border-0 pt-[10px] sm:pt-0">
+                <div className="text-right sm:text-left">
                   <div style={{ color: '#d4af37', fontWeight: 700 }}>{agent.wallet_balance.toLocaleString('ar-SA')} ل.س</div>
                   <div style={{ color: agent.is_active ? '#22c55e' : '#ef4444', fontSize: 12 }}>
                     {agent.is_active ? 'نشط' : 'موقوف'}
@@ -202,7 +201,26 @@ export default function AdminAgents() {
                             <input type="checkbox" id={`active-${agent.id}`} checked={!!editingAgent.is_active} onChange={e => setEditingAgent({ ...editingAgent, is_active: e.target.checked ? 1 : 0 })} />
                             <label htmlFor={`active-${agent.id}`} style={{ color: '#fff', fontSize: 12, cursor: 'pointer' }}>حساب نشط</label>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 10 }}>
+                          <div className="col-span-full flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-[10px] mt-[15px]">
+                            <Link
+                              href={`/admin/agents/${agent.id}`}
+                              style={{
+                                padding: '10px 15px',
+                                borderRadius: 8,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 6,
+                                fontSize: 13,
+                                textDecoration: 'none',
+                                background: 'rgba(212, 175, 55, 0.1)',
+                                border: '1px solid #d4af37',
+                                color: '#d4af37',
+                                fontWeight: 700,
+                              }}
+                            >
+                              <i className="fas fa-user-circle" /> عرض الملف الشخصي والسجل
+                            </Link>
                             <a
                               href={`/admin/agents/${agent.id}/print`}
                               target="_blank"
@@ -212,6 +230,7 @@ export default function AdminAgents() {
                                 borderRadius: 8,
                                 display: 'inline-flex',
                                 alignItems: 'center',
+                                justifyContent: 'center',
                                 gap: 6,
                                 fontSize: 13,
                                 textDecoration: 'none',

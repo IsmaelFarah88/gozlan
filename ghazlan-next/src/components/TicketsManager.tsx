@@ -155,22 +155,23 @@ export default function TicketsManager({ role }: TicketsManagerProps) {
       {selectedTicket ? (
         <div style={{ background: '#111', border: '1px solid #d4af37', borderRadius: 20, padding: 25 }}>
           {/* Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #333', paddingBottom: 15, marginBottom: 15 }}>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-[15px] border-b border-[#333] pb-[15px] mb-[15px]">
             <div>
-              <span style={{
-                padding: '3px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
-                background: selectedTicket.priority === 'high' ? 'rgba(239,68,68,0.2)' : 'rgba(212,175,55,0.2)',
-                color: selectedTicket.priority === 'high' ? '#ef4444' : '#d4af37',
-                marginLeft: 10
-              }}>
-                {selectedTicket.priority === 'high' ? 'أولوية قصوى' : selectedTicket.priority === 'medium' ? 'متوسطة' : 'منخفضة'}
-              </span>
-              <h3 style={{ color: '#fff', display: 'inline-block', margin: 0 }}>{selectedTicket.title}</h3>
-              <p style={{ color: '#888', fontSize: 13, margin: '5px 0 0 0' }}>
+              <div className="flex items-center gap-[10px] flex-wrap mb-1">
+                <span style={{
+                  padding: '3px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
+                  background: selectedTicket.priority === 'high' ? 'rgba(239,68,68,0.2)' : 'rgba(212,175,55,0.2)',
+                  color: selectedTicket.priority === 'high' ? '#ef4444' : '#d4af37',
+                }}>
+                  {selectedTicket.priority === 'high' ? 'أولوية قصوى' : selectedTicket.priority === 'medium' ? 'متوسطة' : 'منخفضة'}
+                </span>
+                <h3 style={{ color: '#fff', margin: 0 }}>{selectedTicket.title}</h3>
+              </div>
+              <p style={{ color: '#888', fontSize: 13, margin: 0 }}>
                 المشترك: {selectedTicket.subscriber_name} | هاتف: {selectedTicket.subscriber_phone || '—'}
               </p>
             </div>
-            <button onClick={() => setSelectedTicket(null)} className="btn-gold" style={{ padding: '8px 16px', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 12 }}>
+            <button onClick={() => setSelectedTicket(null)} className="btn-gold" style={{ padding: '8px 16px', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 12, flexShrink: 0 }}>
               العودة للتذاكر
             </button>
           </div>
@@ -252,9 +253,9 @@ export default function TicketsManager({ role }: TicketsManagerProps) {
             )}
           </div>
 
-          <form onSubmit={handleSendReply} style={{ display: 'flex', gap: 10 }}>
+          <form onSubmit={handleSendReply} className="flex gap-[10px]">
             <input className="input-field" placeholder="اكتب ردك هنا..." value={replyText} onChange={e => setReplyText(e.target.value)} required style={{ flex: 1 }} />
-            <button type="submit" className="btn-gold" style={{ padding: '0 25px', borderRadius: 10, border: 'none', cursor: 'pointer', fontWeight: 700 }}>
+            <button type="submit" className="btn-gold" style={{ padding: '0 25px', borderRadius: 10, border: 'none', cursor: 'pointer', fontWeight: 700, flexShrink: 0 }}>
               إرسال الرد
             </button>
           </form>
@@ -266,8 +267,8 @@ export default function TicketsManager({ role }: TicketsManagerProps) {
           ) : tickets.length === 0 ? (
             <p style={{ color: '#666', textAlign: 'center', padding: 40 }}>لا توجد تذاكر دعم فني في النظام.</p>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', fontSize: 14, direction: 'rtl', textAlign: 'right' }}>
+            <div style={{ overflowX: 'auto', width: '100%' }}>
+              <table style={{ width: '100%', minWidth: 800, borderCollapse: 'collapse', color: '#fff', fontSize: 14, direction: 'rtl', textAlign: 'right' }}>
                 <thead>
                   <tr style={{ borderBottom: '2px solid #222', color: '#888' }}>
                     <th style={{ padding: '12px 8px' }}>تاريخ الإنشاء</th>

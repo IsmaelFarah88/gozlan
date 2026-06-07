@@ -88,6 +88,47 @@ export async function PUT(request: Request) {
       [name, price, speed_limit || null, mikrotik_profile, is_active ? 1 : 0, id]
     );
 
+    // 1. Fetch affected subscribers (non-run net) to sync profiles on MikroTik
+    const affectedSubs = await query<Array<RowDataPacket>>(
+      'SELECT username, connection_type, mikrotik_server_id, fullname, national_id FROM subscribers WHERE plan_id = ? AND (is_run_net IS NULL OR is_run_net = 0)',
+      [id]
+    );
+
+    // 2. Propagate plan name and price to all subscriber records in the database
+    await execute(
+      `UPDATE subscribers 
+       SET plan_name = ?, price = ?
+       WHERE plan_id = ?`,
+      [name, price, id]
+    );
+
+    // 3. Sync profile update to MikroTik routers
+    for (const sub of affectedSubs) {
+      if (sub.mikrotik_server_id) {
+        try {
+          const finalFullname = sub.fullname;
+          const finalNationalId = sub.national_id;
+          const commentFormat = finalNationalId ? `${finalFullname} - ID:${finalNationalId}` : finalFullname;
+
+          if (sub.connection_type === 'hotspot') {
+            const { updateHotspotUser } = require('@/lib/mikrotik');
+            await updateHotspotUser(sub.mikrotik_server_id, sub.username, {
+              profile: mikrotik_profile,
+              comment: commentFormat
+            });
+          } else {
+            const { updatePppSecret } = require('@/lib/mikrotik');
+            await updatePppSecret(sub.mikrotik_server_id, sub.username, {
+              profile: mikrotik_profile,
+              comment: commentFormat
+            });
+          }
+        } catch (mktErr) {
+          console.error(`Failed to update MikroTik profile for subscriber ${sub.username}:`, mktErr);
+        }
+      }
+    }
+
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error('Update plan error:', error);

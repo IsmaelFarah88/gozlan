@@ -27,32 +27,75 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'بيانات التحويل ناقصة' }, { status: 400 });
     }
 
-    const targetUser = await query<Array<RowDataPacket>>(
-      'SELECT id, wallet_balance FROM users WHERE id = ? AND is_active = 1',
-      [user_id]
-    );
-    if (targetUser.length === 0) {
-      return NextResponse.json({ error: 'المستخدم غير موجود' }, { status: 404 });
+    const { getPool } = await import('@/lib/db');
+    const conn = await getPool().getConnection();
+    
+    try {
+      await conn.beginTransaction();
+
+      // 1. Get admin's wallet balance
+      const [adminRows] = await conn.execute<RowDataPacket[]>(
+        'SELECT wallet_balance FROM users WHERE id = ? FOR UPDATE',
+        [admin.id]
+      );
+      if (adminRows.length === 0) {
+        await conn.rollback();
+        conn.release();
+        return NextResponse.json({ error: 'حساب المدير غير موجود' }, { status: 404 });
+      }
+      const adminBal = parseFloat(adminRows[0].wallet_balance || 0);
+      if (adminBal < amount) {
+        await conn.rollback();
+        conn.release();
+        return NextResponse.json({ error: 'رصيد محفظة المدير غير كافٍ لإجراء التحويل' }, { status: 400 });
+      }
+
+      // 2. Get target user's wallet balance
+      const [targetRows] = await conn.execute<RowDataPacket[]>(
+        'SELECT id, wallet_balance, full_name FROM users WHERE id = ? AND is_active = 1 FOR UPDATE',
+        [user_id]
+      );
+      if (targetRows.length === 0) {
+        await conn.rollback();
+        conn.release();
+        return NextResponse.json({ error: 'المستخدم المستهدف غير موجود أو غير نشط' }, { status: 404 });
+      }
+      const targetUserObj = targetRows[0];
+      const currentBalance = parseFloat(targetUserObj.wallet_balance || 0);
+      const newBalance = currentBalance + amount;
+      const adminNewBalance = adminBal - amount;
+
+      const payMethod = payment_method || 'cash';
+      let defaultDesc = `شحن محفظة للمستخدم ${targetUserObj.full_name}`;
+      if (payMethod === 'cash') defaultDesc = `شحن نقدي (كاش) للمستخدم ${targetUserObj.full_name}`;
+      else if (payMethod === 'debt') defaultDesc = `شحن ذمم (دين) للمستخدم ${targetUserObj.full_name}`;
+      else if (payMethod === 'bank_transfer') defaultDesc = `حوالة بنكية للمستخدم ${targetUserObj.full_name}`;
+
+      // 3. Update target user balance & insert transaction
+      await conn.execute('UPDATE users SET wallet_balance = ? WHERE id = ?', [newBalance, user_id]);
+      await conn.execute(
+        `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, payment_method, created_by)
+         VALUES (?, 'credit', ?, ?, ?, ?, ?, ?)`,
+        [user_id, amount, currentBalance, newBalance, description || defaultDesc, payMethod, admin.id]
+      );
+
+      // 4. Update admin balance & insert transaction
+      await conn.execute('UPDATE users SET wallet_balance = ? WHERE id = ?', [adminNewBalance, admin.id]);
+      await conn.execute(
+        `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, payment_method, created_by)
+         VALUES (?, 'debit', ?, ?, ?, ?, ?, ?)`,
+        [admin.id, amount, adminBal, adminNewBalance, `تحويل رصيد إلى ${targetUserObj.full_name}: ${description || defaultDesc}`, payMethod, admin.id]
+      );
+
+      await conn.commit();
+      conn.release();
+
+      return NextResponse.json({ success: true, new_balance: newBalance });
+    } catch (err) {
+      await conn.rollback();
+      conn.release();
+      throw err;
     }
-
-    const currentBalance = parseFloat(targetUser[0].wallet_balance);
-    const newBalance = currentBalance + amount;
-    const payMethod = payment_method || 'cash';
-
-    let defaultDesc = 'إيداع من المدير';
-    if (payMethod === 'cash') defaultDesc = 'شحن نقدي (كاش)';
-    else if (payMethod === 'debt') defaultDesc = 'شحن ذمم (دين)';
-    else if (payMethod === 'bank_transfer') defaultDesc = 'حوالة بنكية / إلكترونية';
-
-    await execute(
-      `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, payment_method, created_by)
-       VALUES (?, 'credit', ?, ?, ?, ?, ?, ?)`,
-      [user_id, amount, currentBalance, newBalance, description || defaultDesc, payMethod, admin.id]
-    );
-
-    await execute('UPDATE users SET wallet_balance = ? WHERE id = ?', [newBalance, user_id]);
-
-    return NextResponse.json({ success: true, new_balance: newBalance });
   } catch (error) {
     console.error('Transfer error:', error);
     return NextResponse.json({ error: 'خطأ في الخادم' }, { status: 500 });

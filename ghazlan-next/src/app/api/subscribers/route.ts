@@ -9,6 +9,12 @@ export async function GET(request: Request) {
     try {
       await execute("ALTER TABLE subscribers ADD COLUMN is_run_net TINYINT(1) DEFAULT 0");
     } catch (_) {}
+    try {
+      await execute("ALTER TABLE subscribers ADD COLUMN national_id_front VARCHAR(500) DEFAULT NULL");
+    } catch (_) {}
+    try {
+      await execute("ALTER TABLE subscribers ADD COLUMN national_id_back VARCHAR(500) DEFAULT NULL");
+    } catch (_) {}
 
     const user = await getSession();
     if (!user || !['admin', 'employee', 'agent'].includes(user.role)) {
@@ -19,17 +25,29 @@ export async function GET(request: Request) {
     const search = searchParams.get('search');
     const status = searchParams.get('status');
     const id = searchParams.get('id');
+    const isRunNet = searchParams.get('is_run_net');
+    const serverId = searchParams.get('server_id');
 
-    let sql = 'SELECT s.*, u.wallet_balance FROM subscribers s LEFT JOIN users u ON s.user_id = u.id';
+    let sql = 'SELECT s.*, u.wallet_balance, ms.name AS server_name, p.full_name AS agent_name FROM subscribers s LEFT JOIN users u ON s.user_id = u.id LEFT JOIN users p ON u.parent_agent_id = p.id LEFT JOIN mikrotik_servers ms ON s.mikrotik_server_id = ms.id';
     const conditions: string[] = [];
     const params: any[] = [];
 
     if (id) {
       conditions.push('s.id = ?');
       params.push(id);
-    } else if (search) {
-      conditions.push('(s.fullname LIKE ? OR s.username LIKE ? OR s.phone LIKE ? OR s.national_id LIKE ?)');
-      params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+    } else {
+      if (search) {
+        conditions.push('(s.fullname LIKE ? OR s.username LIKE ? OR s.phone LIKE ? OR s.national_id LIKE ?)');
+        params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+      }
+      if (isRunNet !== null && isRunNet !== '') {
+        conditions.push('s.is_run_net = ?');
+        params.push(isRunNet === '1' ? 1 : 0);
+      }
+      if (serverId !== null && serverId !== '') {
+        conditions.push('s.mikrotik_server_id = ?');
+        params.push(serverId);
+      }
     }
 
     if (status) {
@@ -173,9 +191,9 @@ export async function POST(request: Request) {
 
     // Insert into subscribers with user_id and is_run_net
     const result = await execute(
-      `INSERT INTO subscribers (username, password, fullname, phone, national_id, birth_date, expiry_date, plan_name, price, status, notes, mikrotik_server_id, plan_id, connection_type, user_id, is_run_net)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [data.username, data.password, data.fullname, data.phone, data.national_id, data.birth_date || null, data.expiry_date, planName, planPrice, data.status || 'active', data.notes || '', mikro_server_id, data.plan_id || null, connectionType, userId, isRunNet]
+      `INSERT INTO subscribers (username, password, fullname, phone, national_id, birth_date, expiry_date, plan_name, price, status, notes, mikrotik_server_id, plan_id, connection_type, user_id, is_run_net, national_id_front, national_id_back)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [data.username, data.password, data.fullname, data.phone, data.national_id, data.birth_date || null, data.expiry_date, planName, planPrice, data.status || 'active', data.notes || '', mikro_server_id, data.plan_id || null, connectionType, userId, isRunNet, data.national_id_front || null, data.national_id_back || null]
     );
     const subscriberId = result.insertId;
 
@@ -225,11 +243,11 @@ export async function PUT(request: Request) {
     const sets: string[] = [];
     const params: any[] = [];
 
-    const allowed = ['fullname', 'phone', 'national_id', 'birth_date', 'expiry_date', 'plan_name', 'price', 'status', 'password', 'notes', 'mikrotik_server_id', 'plan_id', 'connection_type', 'is_run_net'];
+    const allowed = ['fullname', 'phone', 'national_id', 'birth_date', 'expiry_date', 'plan_name', 'price', 'status', 'password', 'notes', 'mikrotik_server_id', 'plan_id', 'connection_type', 'is_run_net', 'national_id_front', 'national_id_back'];
     for (const key of allowed) {
       if (fields[key] !== undefined) {
         sets.push(`${key} = ?`);
-        params.push(fields[key]);
+        params.push(fields[key] === '' ? null : fields[key]);
       }
     }
 

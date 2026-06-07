@@ -42,12 +42,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#0c0c0c' }}>
-      <Sidebar user={user!} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#0c0c0c', overflowX: 'hidden', maxWidth: '100vw' }}>
+      <div className="no-print">
+        <Sidebar user={user!} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+      </div>
       
-      <div className="flex-1 mr-0 lg:mr-[220px] p-5 md:p-8 flex flex-col transition-all duration-300">
+      <div className="flex-1 mr-0 lg:mr-[220px] p-5 md:p-8 flex flex-col transition-all duration-300 overflow-x-hidden print-no-padding">
         {/* Top Navbar for Mobile/Tablet */}
-        <div className="flex lg:hidden items-center justify-between bg-black/40 backdrop-blur-md border-b border-[#222] p-4 -mx-5 -mt-5 mb-5 sticky top-0 z-[900]">
+        <div className="flex lg:hidden items-center justify-between bg-black/40 backdrop-blur-md border-b border-[#222] p-4 -mx-5 -mt-5 mb-5 sticky top-0 z-[900] no-print">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsSidebarOpen(true)}
@@ -62,9 +64,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <NotificationsDropdown />
         </div>
 
-        <BroadcastTicker user={user!} />
+        <div className="no-print">
+          <BroadcastTicker user={user!} />
+        </div>
         
-        <div className="flex justify-between items-start">
+        <div className="flex justify-between items-start no-print">
           <Header user={user!} title="لوحة تحكم المدير" />
           <div className="hidden lg:block">
             <NotificationsDropdown />

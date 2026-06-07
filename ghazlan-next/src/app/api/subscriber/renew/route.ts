@@ -81,6 +81,21 @@ export async function POST() {
       [sub.id, renewalPrice, renewalPrice, newExpiryStr, sub.user_tbl_id]
     );
 
+    // Transfer paid amount to the Admin's wallet balance
+    const adminRows = await query<Array<RowDataPacket>>('SELECT id, wallet_balance FROM users WHERE role = ? LIMIT 1', ['admin']);
+    if (adminRows.length > 0) {
+      const adminId = adminRows[0].id;
+      const adminBalanceBefore = Number(adminRows[0].wallet_balance || 0);
+      const adminBalanceAfter = adminBalanceBefore + renewalPrice;
+      
+      await execute('UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?', [renewalPrice, adminId]);
+      await execute(
+        `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
+         VALUES (?, 'credit', ?, ?, ?, ?, 'revenue_transfer', ?)`,
+        [adminId, renewalPrice, adminBalanceBefore, adminBalanceAfter, `إيرادات تجديد ذاتي للمشترك: ${sub.fullname} (@${sub.username})`, sub.user_tbl_id]
+      );
+    }
+
     // Sync activation to MikroTik
     const syncResults: any[] = [];
     if (sub.mikrotik_server_id) {

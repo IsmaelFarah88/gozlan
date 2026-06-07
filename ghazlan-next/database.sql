@@ -14,9 +14,13 @@ CREATE TABLE users (
   phone VARCHAR(20),
   email VARCHAR(100),
   wallet_balance DECIMAL(12,2) DEFAULT 0.00,
+  credit_limit DECIMAL(12,2) DEFAULT 0.00,
+  commission_rate DECIMAL(5,2) DEFAULT 0.00,
+  parent_agent_id INT DEFAULT NULL,
   is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (parent_agent_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- Plans table (dynamic internet packages)
@@ -28,6 +32,22 @@ CREATE TABLE plans (
   mikrotik_profile VARCHAR(50) NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- MikroTik servers table (multi-server support)
+CREATE TABLE mikrotik_servers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  host VARCHAR(100) NOT NULL DEFAULT '192.168.1.30',
+  port INT DEFAULT 8728,
+  username VARCHAR(50) NOT NULL DEFAULT 'admin',
+  password VARCHAR(100) DEFAULT '',
+  type ENUM('pppoe','hotspot','both') NOT NULL DEFAULT 'both',
+  location VARCHAR(100) DEFAULT '',
+  notes TEXT,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- Subscribers table (ISP clients linked to users)
@@ -48,6 +68,9 @@ CREATE TABLE subscribers (
   status ENUM('active', 'expired') DEFAULT 'active',
   connection_type ENUM('pppoe', 'hotspot') DEFAULT 'pppoe',
   remaining_debt DECIMAL(12,2) DEFAULT 0.00,
+  is_run_net TINYINT(1) DEFAULT 0,
+  national_id_front VARCHAR(500) DEFAULT NULL,
+  national_id_back VARCHAR(500) DEFAULT NULL,
   notes TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
@@ -164,6 +187,18 @@ CREATE TABLE sales_log (
   FOREIGN KEY (paid_by) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- Audit logs (admin activity tracking)
+CREATE TABLE audit_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  username VARCHAR(50) DEFAULT NULL,
+  action VARCHAR(50),
+  details TEXT,
+  ip_address VARCHAR(45),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
 -- Settings table (system-wide configuration)
 CREATE TABLE settings (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -180,23 +215,79 @@ CREATE TABLE settings (
   mikrotik_host VARCHAR(100) DEFAULT '192.168.1.121',
   mikrotik_user VARCHAR(50) DEFAULT 'admin',
   mikrotik_pass VARCHAR(50) DEFAULT '123456',
-  mikrotik_port INT DEFAULT 8728
+  mikrotik_port INT DEFAULT 8728,
+  whatsapp_gateway_url VARCHAR(500) DEFAULT '',
+  whatsapp_gateway_token VARCHAR(255) DEFAULT '',
+  landing_settings LONGTEXT NULL,
+  broadcast_title VARCHAR(255) DEFAULT '',
+  broadcast_message TEXT DEFAULT NULL,
+  broadcast_active BOOLEAN DEFAULT FALSE,
+  broadcast_target ENUM('all', 'subscribers', 'agents') DEFAULT 'all'
 );
 
--- MikroTik servers table (multi-server support)
-CREATE TABLE mikrotik_servers (
+-- Map towers table
+CREATE TABLE map_towers (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
-  host VARCHAR(100) NOT NULL DEFAULT '192.168.1.30',
-  port INT DEFAULT 8728,
-  username VARCHAR(50) NOT NULL DEFAULT 'admin',
-  password VARCHAR(100) DEFAULT '',
-  type ENUM('pppoe','hotspot','both') NOT NULL DEFAULT 'both',
-  location VARCHAR(100) DEFAULT '',
+  lat DOUBLE NOT NULL,
+  lng DOUBLE NOT NULL,
+  status ENUM('active', 'inactive', 'maintenance') DEFAULT 'active',
   notes TEXT,
-  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Map houses table
+CREATE TABLE map_houses (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  lat DOUBLE NOT NULL,
+  lng DOUBLE NOT NULL,
+  subscriber_id INT NULL,
+  tower_id INT NULL,
+  dish_model VARCHAR(100) DEFAULT NULL,
+  signal_dbm INT DEFAULT NULL,
+  status ENUM('active', 'inactive', 'maintenance') DEFAULT 'active',
+  notes TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  FOREIGN KEY (subscriber_id) REFERENCES subscribers(id) ON DELETE SET NULL,
+  FOREIGN KEY (tower_id) REFERENCES map_towers(id) ON DELETE SET NULL
+);
+
+-- Offline payments requests
+CREATE TABLE offline_payments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  subscriber_id INT NOT NULL,
+  amount DECIMAL(12,2) NOT NULL,
+  receipt_image VARCHAR(500) DEFAULT NULL,
+  status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (subscriber_id) REFERENCES subscribers(id) ON DELETE CASCADE
+);
+
+-- Support tickets table
+CREATE TABLE support_tickets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  subscriber_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL,
+  status ENUM('open', 'in_progress', 'resolved', 'closed') DEFAULT 'open',
+  priority ENUM('low', 'medium', 'high') DEFAULT 'medium',
+  assigned_employee_id INT DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (subscriber_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (assigned_employee_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- Support ticket replies
+CREATE TABLE ticket_replies (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  ticket_id INT NOT NULL,
+  sender_id INT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE,
+  FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- Insert default settings
@@ -205,4 +296,4 @@ VALUES (1, '0966655202', 15000, 20000, 25000, 30000, 50000, 70000, 30000, 50000,
 
 -- Insert default admin user (password: admin123)
 INSERT INTO users (username, password, full_name, role, phone, wallet_balance, is_active)
-VALUES ('admin', '$2b$10$8K1p/a0dL1LXMIgoEDFrwOfMQkfAjkMBcGmEGiF1QzLqI7OqJK6Gm', 'المدير', 'admin', '0966655202', 100000.00, 1);
+VALUES ('admin', '$2b$10$Hq.sLwCarqUTqxMav5DbROwTuBkZ4FWwI9azjSCt1gIXulHE7LbwC', 'المدير', 'admin', '0966655202', 100000.00, 1);

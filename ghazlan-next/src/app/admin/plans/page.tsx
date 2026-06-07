@@ -117,7 +117,7 @@ export default function AdminPlans() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+      <div className="flex flex-col sm:flex-row gap-[12px] justify-between items-start sm:items-center mb-[20px]">
         <h2 style={{ color: '#d4af37', margin: 0 }}>⚙️ إدارة باقات الاشتراكات</h2>
         <button
           onClick={() => {
@@ -212,8 +212,8 @@ export default function AdminPlans() {
       {loading ? (
         <div style={{ textAlign: 'center', color: '#666', padding: 40 }}>جاري تحميل الباقات...</div>
       ) : (
-        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #222', overflowX: 'auto' }}>
-          <table className="data-table" style={{ fontSize: 13 }}>
+        <div style={{ background: '#111', borderRadius: 15, border: '1px solid #222', overflowX: 'auto', width: '100%' }}>
+          <table className="data-table" style={{ fontSize: 13, minWidth: 650 }}>
             <thead>
               <tr>
                 <th>اسم الباقة</th>

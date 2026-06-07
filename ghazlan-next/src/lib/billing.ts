@@ -95,6 +95,25 @@ export async function processPayment(data: {
       );
     }
 
+    // Transfer paid amount to the Admin's wallet balance
+    if (payment > 0 && data.payFrom !== 'debt') {
+      const [adminRows] = await conn.execute<RowDataPacket[]>('SELECT id, wallet_balance FROM users WHERE role = ? LIMIT 1', ['admin']);
+      if (adminRows.length > 0) {
+        const adminId = adminRows[0].id;
+        // Transfer only if payer is not admin itself, or if they paid in cash
+        if (adminId !== data.paidBy || data.payFrom === 'cash') {
+          const adminBalanceBefore = Number(adminRows[0].wallet_balance || 0);
+          const adminBalanceAfter = adminBalanceBefore + payment;
+          await conn.execute('UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?', [payment, adminId]);
+          await conn.execute(
+            `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
+             VALUES (?, 'credit', ?, ?, ?, ?, 'revenue_transfer', ?)`,
+            [adminId, payment, adminBalanceBefore, adminBalanceAfter, `إيرادات فواتير: دفع فاتورة ${sub.fullname} بواسطة ${data.paidByName}`, data.paidBy]
+          );
+        }
+      }
+    }
+
     // Create bill record
     const [billResult] = await conn.execute<ResultSetHeader>(
       `INSERT INTO bills (subscriber_id, amount, amount_paid, status, due_date, paid_at, paid_by, paid_from, notes)

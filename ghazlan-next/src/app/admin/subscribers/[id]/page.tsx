@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 interface Subscriber {
   id: number;
@@ -19,6 +20,8 @@ interface Subscriber {
   user_id: number;
   wallet_balance: number;
   is_run_net?: number;
+  national_id_front?: string;
+  national_id_back?: string;
 }
 
 interface Bill {
@@ -155,6 +158,9 @@ export default function SubscriberDetail() {
   const waAlert = encodeURIComponent(
     `🦌 تنبيه غزلان نت 🦌\nأهلاً ${sub.fullname}\nنذكرك بأن اشتراكك ينتهي في ${sub.expiry_date}.\nيرجى التجديد قبل انتهاء الاشتراك.`
   );
+  const waPaymentConfirm = encodeURIComponent(
+    `🦌 شبكة غزلان نت 🦌\nمرحباً ${sub.fullname}\nتم استلام دفعتك وتجديد الاشتراك بنجاح!\n💰 المبلغ: ${sub.price?.toLocaleString('ar-SA')} ل.س\n📅 تاريخ الانتهاء الجديد: ${sub.expiry_date}\nشكراً لتعاملك معنا وتمنياتنا لك بإنترنت ممتع! 🌐`
+  );
 
   return (
     <div>
@@ -212,6 +218,37 @@ export default function SubscriberDetail() {
             ))}
           </div>
 
+          {/* National ID Photos Display */}
+          {(sub.national_id_front || sub.national_id_back) && (
+            <div style={{ marginTop: 20, background: '#111', padding: 15, borderRadius: 15, border: '1px solid #222' }}>
+              <h4 style={{ color: '#d4af37', marginTop: 0, marginBottom: 12, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <i className="fas fa-image" /> صور الهوية الشخصية للمشترك
+              </h4>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
+                {sub.national_id_front ? (
+                  <div>
+                    <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4, textAlign: 'center' }}>الوجه الأول</span>
+                    <a href={sub.national_id_front} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
+                      <img src={sub.national_id_front} alt="ID Front" style={{ width: '100%', maxHeight: 110, objectFit: 'contain', borderRadius: 8, border: '1px solid #333' }} />
+                    </a>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 110, background: '#0a0a0a', borderRadius: 8, color: '#444', fontSize: 11, border: '1px solid #222' }}>الوجه الأول غير متوفر</div>
+                )}
+                {sub.national_id_back ? (
+                  <div>
+                    <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4, textAlign: 'center' }}>الوجه الثاني</span>
+                    <a href={sub.national_id_back} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
+                      <img src={sub.national_id_back} alt="ID Back" style={{ width: '100%', maxHeight: 110, objectFit: 'contain', borderRadius: 8, border: '1px solid #333' }} />
+                    </a>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 110, background: '#0a0a0a', borderRadius: 8, color: '#444', fontSize: 11, border: '1px solid #222' }}>الوجه الثاني غير متوفر</div>
+                )}
+              </div>
+            </div>
+          )}
+
           <div style={{ display: 'flex', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
             <button onClick={() => setShowPay(true)} className="btn-gold" style={{ padding: '10px 20px', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 700 }}>
               <i className="fas fa-hand-holding-usd" /> دفع الفاتورة
@@ -225,6 +262,12 @@ export default function SubscriberDetail() {
             <a href={`https://wa.me/${sub.phone}?text=${waAlert}`} target="_blank" style={{ padding: '10px 20px', background: '#451a03', color: '#f59e0b', borderRadius: 10, textDecoration: 'none', fontWeight: 700, fontSize: 14 }}>
               <i className="fas fa-bell" /> تذكير
             </a>
+            <a href={`https://wa.me/${sub.phone}?text=${waPaymentConfirm}`} target="_blank" style={{ padding: '10px 20px', background: '#14532d', color: '#4ade80', borderRadius: 10, textDecoration: 'none', fontWeight: 700, fontSize: 14 }}>
+              <i className="fab fa-whatsapp" /> تأكيد الدفع
+            </a>
+            <Link href={`/admin/subscribers/${sub.id}/contract`} style={{ padding: '10px 20px', background: '#1e3a8a', color: '#60a5fa', borderRadius: 10, textDecoration: 'none', fontWeight: 700, fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <i className="fas fa-print" /> طباعة العقد
+            </Link>
           </div>
         </div>
 

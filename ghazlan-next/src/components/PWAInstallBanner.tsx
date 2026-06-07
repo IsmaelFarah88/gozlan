@@ -28,14 +28,14 @@ export default function PWAInstallBanner() {
       return;
     }
 
-    // Detect iOS
+    // Detect mobile platform (Android vs iOS)
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
                   (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
-    if (isIOS) {
-      setPlatform('ios');
+    if (isMobile) {
+      setPlatform(isIOS ? 'ios' : 'android');
       setShowBanner(true);
-      return;
     }
 
     // Listen for beforeinstallprompt event for Android / Chrome / Edge
@@ -43,10 +43,11 @@ export default function PWAInstallBanner() {
       e.preventDefault();
       setDeferredPrompt(e);
       
-      // Check if it's mobile or desktop
-      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      setPlatform(isMobile ? 'android' : 'desktop');
-      setShowBanner(true);
+      // If we are not on mobile, we can still show it for desktop if supported
+      if (!isMobile) {
+        setPlatform('desktop');
+        setShowBanner(true);
+      }
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -102,21 +103,35 @@ export default function PWAInstallBanner() {
           </div>
         </div>
 
-        {/* Content & Action depending on platform */}
-        {platform === 'ios' ? (
+        {/* Content & Action depending on platform and deferredPrompt presence */}
+        {platform === 'ios' || (platform === 'android' && !deferredPrompt) ? (
           <div className="text-right text-xs text-gray-200 bg-[#111] p-3 rounded-xl border border-[#222]">
-            <p className="font-bold text-[#d4af37] mb-2 text-[13px]">تثبيت التطبيق على جهاز الآيفون الخاص بك:</p>
-            <ol className="list-decimal list-inside space-y-1.5 text-gray-300">
-              <li>
-                اضغط على زر المشاركة <i className="fas fa-share-square mx-1 text-emerald-400 text-sm align-middle"></i> في أسفل المتصفح (سفاري).
-              </li>
-              <li>
-                مرر القائمة لأسفل ثم اختر <span className="font-bold text-white">"إضافة إلى الصفحة الرئيسية"</span> <i className="far fa-plus-square mx-1 text-[#d4af37] text-sm align-middle"></i>.
-              </li>
-              <li>
-                اضغط على <span className="font-bold text-white">"إضافة"</span> في أعلى اليسار لتأكيد التثبيت.
-              </li>
-            </ol>
+            <p className="font-bold text-[#d4af37] mb-2 text-[13px]">تثبيت التطبيق على جهازك:</p>
+            {platform === 'ios' ? (
+              <ol className="list-decimal list-inside space-y-1.5 text-gray-300">
+                <li>
+                  اضغط على زر المشاركة <i className="fas fa-share-square mx-1 text-emerald-400 text-sm align-middle"></i> في أسفل المتصفح (سفاري).
+                </li>
+                <li>
+                  مرر القائمة لأسفل ثم اختر <span className="font-bold text-white">"إضافة إلى الصفحة الرئيسية"</span> <i className="far fa-plus-square mx-1 text-[#d4af37] text-sm align-middle"></i>.
+                </li>
+                <li>
+                  اضغط على <span className="font-bold text-white">"إضافة"</span> في أعلى اليسار لتأكيد التثبيت.
+                </li>
+              </ol>
+            ) : (
+              <ol className="list-decimal list-inside space-y-1.5 text-gray-300">
+                <li>
+                  اضغط على زر الخيارات (النقاط الثلاث <i className="fas fa-ellipsis-v mx-1 text-[#d4af37]"></i>) في أعلى المتصفح.
+                </li>
+                <li>
+                  اختر <span className="font-bold text-white">"إضافة إلى الشاشة الرئيسية"</span> (Add to Home screen) أو <span className="font-bold text-white">"تثبيت التطبيق"</span>.
+                </li>
+                <li>
+                  اضغط على <span className="font-bold text-white">"إضافة"</span> أو <span className="font-bold text-white">"تثبيت"</span> للتأكيد.
+                </li>
+              </ol>
+            )}
           </div>
         ) : (
           <div className="space-y-3 text-right">

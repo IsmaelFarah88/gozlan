@@ -61,7 +61,7 @@ export function getRoleTitle(role: UserRole): string {
 export function getCookieOptions() {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: false, // Allow HTTP for local LAN deployment, Nginx will still handle client security
     sameSite: 'lax' as const,
     path: '/',
     maxAge: COOKIE_MAX_AGE,

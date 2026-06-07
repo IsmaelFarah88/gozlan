@@ -106,7 +106,7 @@ export default function AdminBills() {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+      <div className="flex flex-wrap gap-[10px] mb-[20px]">
         {[
           { value: '', label: 'الكل' },
           { value: 'pending', label: 'معلق' },
@@ -131,8 +131,8 @@ export default function AdminBills() {
         ))}
       </div>
 
-      <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflowX: 'auto' }}>
-        <table className="data-table" style={{ fontSize: 13 }}>
+      <div style={{ background: '#111', borderRadius: 15, border: '1px solid #333', overflowX: 'auto', width: '100%' }}>
+        <table className="data-table" style={{ fontSize: 13, minWidth: 800 }}>
           <thead>
             <tr>
               <th>#</th>
@@ -206,12 +206,9 @@ export default function AdminBills() {
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           background: 'rgba(0,0,0,0.85)', display: 'flex', justifyContent: 'center', alignItems: 'center',
-          zIndex: 1000, padding: 20
+          zIndex: 1000, padding: 15
         }}>
-          <div style={{
-            background: '#111', border: '1px solid #d4af37', borderRadius: 20,
-            width: '100%', maxWidth: 500, padding: 25, boxShadow: '0 10px 30px rgba(0,0,0,0.5)'
-          }}>
+          <div className="w-full max-w-[500px] p-[16px] sm:p-[25px] bg-[#111] border border-[#d4af37] rounded-[20px] shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
             <h3 style={{ color: '#d4af37', marginTop: 0, marginBottom: 20, fontSize: 18, fontWeight: 900 }}>
               تعديل تفاصيل الفاتورة #{editingBill.id}
             </h3>

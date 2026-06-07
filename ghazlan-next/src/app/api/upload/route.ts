@@ -26,7 +26,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'حجم الملف يتجاوز 10MB' }, { status: 400 });
     }
 
-    const dir = path.join(process.cwd(), 'public', 'uploads', 'chat');
+    const type = formData.get('type') as string | null;
+    const folderName = type === 'id' ? 'ids' : 'chat';
+    const dir = path.join(process.cwd(), 'public', 'uploads', folderName);
     await mkdir(dir, { recursive: true });
 
     const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      url: `/uploads/chat/${uniqueName}`,
+      url: `/uploads/${folderName}/${uniqueName}`,
     });
   } catch (error) {
     console.error('Upload error:', error);

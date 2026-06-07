@@ -35,7 +35,11 @@ export async function GET(request: Request) {
       params.push(subscriber_id);
     }
 
-    if (paid_by) {
+    // Security check: agents can only view their own paid bills
+    if (user.role === 'agent') {
+      conditions.push('b.paid_by = ?');
+      params.push(user.id);
+    } else if (paid_by) {
       conditions.push('b.paid_by = ?');
       params.push(paid_by);
     }

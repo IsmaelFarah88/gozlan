@@ -1,6 +1,77 @@
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 
+const defaultLandingSettings = {
+  hero_title: "أسرع اتصال إنترنت لاسلكي في الغزلانية وريفها",
+  hero_subtitle: "تغطية لاسلكية ذكية بأسعار منافسة",
+  hero_description: "استمتع باتصال إنترنت حقيقي، سريع ومستقر طوال اليوم. شبكتنا مجهزة بأحدث التقنيات الهندسية ومحطات البث المدعومة بالطاقة البديلة لضمان بقائك متصلاً دون انقطاع.",
+  hero_cta_whatsapp_text: "اطلب تركيب خط الآن",
+  hero_cta_whatsapp_msg: "مرحباً شبكة غزلان نت، أريد الاستفسار عن طلب تركيب خط إنترنت جديد",
+  hero_cta_packages_text: "تصفح الباقات المتوفرة",
+  
+  about_badge: "معدات برج البث المتطورة",
+  about_title: "أبراج بث عالية الكفاءة مع سكترات بث وأطباق PowerBeam",
+  about_description: "تتسلح أبراجنا بـ سكترات بث قطاعية (Sector Antennas) دقيقة موجهة بزاوية 120 درجة لتأمين تغطية دائرية متكاملة للمنطقة. بالإضافة لـ أطباق PowerBeam Parabolic متطورة ذات كسب عالٍ لتوجيه وتكثيف الإشارات اللاسلكية ومنع التداخل.",
+  about_card1_title: "صحون PowerBeam",
+  about_card1_desc: "أطباق دائرية عالية التوجيه والتركيز، تُرسل الإشارات على مسافات بعيدة بمقاومة ممتازة للتشويش والظروف الجوية.",
+  about_card2_title: "سكترات قطاعية (Sectors)",
+  about_card2_desc: "هوائيات مستطيلة تقوم بتغطية قطاعات واسعة، وتوزيع الخدمة للمشتركين بانتظام وسعة تحميل عالية جداً.",
+  
+  receiver_badge: "أجهزة الاستقبال عند المشتركين",
+  receiver_title: "مستقبلات LiteBeam M5 بدقة وجودة بث استثنائية",
+  receiver_description: "نضمن لك إشارة ممتازة وثابتة عبر تركيب جهاز LiteBeam M5 على سطح منزلك. يتميز الـ LiteBeam بعاكسه الشبكي المنحني الفريد ومحور التغذية الذكي الموجه بدقة بالغة نحو البرج، ليركز الموجات ويمنع انقطاع الإنترنت.",
+  receiver_card1_title: "العاكس الشبكي (Grid)",
+  receiver_card1_desc: "تصميم منحني شبكي يجمع إشارة البرج بتركيز تام ويوفر ثباتاً فائقاً حتى في أوقات الرياح القوية والطقس العاصف.",
+  receiver_card2_title: "توجيه ذكي دقيق",
+  receiver_card2_desc: "نقوم بتوجيه الإشارة نحو أقرب برج بث بدقة السنتيمتر عبر أجهزة فحص إلكترونية لضمان أفضل قوة إشارة.",
+  
+  uptime_badge: "استدامة البث والإنترنت",
+  uptime_title: "عمل مستمر طوال اليوم أبراج بث مدعومة بالطاقة البديلة",
+  uptime_description: "ندرك مدى أهمية استمرار اتصالك بالإنترنت في العمل والمنزل. لذلك، جهزنا جميع أبراج البث بأنظمة بطاريات طاقة بديلة متطورة وألواح طاقة شمسية عالية السعة لضمان بقاء الإنترنت فعالاً ودون انقطاع حتى مع فترات التقنين الطويلة.",
+  uptime_card_title: "أبراج بث تعمل بالطاقة الشمسية",
+  uptime_card_desc: "اتصالك لا يعتمد على شبكة الكهرباء العامة! استمر بالتصفح ومتابعة أعمالك في أي وقت وبأعلى استقرار.",
+  
+  contact_title: "يسعدنا تواصلك معنا دائماً",
+  contact_description: "اتصل بنا أو تواصل فوراً معنا للحصول على دعم فني أو لطلب تفعيل واشتراك جديد",
+  contact_phone_display: "0935 889 123",
+  contact_phone_number: "+963935889123",
+  contact_address: "سوريا، ريف دمشق، الغزلانية - الشارع العام",
+  
+  packages_title: "باقات وسرعات حقيقية تلائمك",
+  packages_subtitle: "باقات إنترنت لاسلكي بدون حدود للاستخدام المنزلي والشركات",
+  packages_list: [
+    {
+      name: "الباقة الفضية",
+      speed: "4 ميغابت",
+      desc: "تصفح مستقر وتواصل اجتماعي سريع",
+      features: "إنترنت حقيقي غير محدود, مناسب لشاشات التلفاز الذكية",
+      whatsapp_msg: "مرحباً شبكة غزلان نت، أريد الاشتراك في الباقة الفضية (4 ميغابت)"
+    },
+    {
+      name: "الباقة الذهبية",
+      speed: "8 ميغابت",
+      desc: "مثالية لمشاهدة الفيديو والعمل والألعاب",
+      features: "سرعة بث فيديو عالية ودون انقطاع, استجابة ممتازة للألعاب أونلاين",
+      whatsapp_msg: "مرحباً شبكة غزلان نت، أريد الاشتراك في الباقة الذهبية (8 ميغابت)",
+      popular: true
+    },
+    {
+      name: "الباقة البلاتينية",
+      speed: "16 ميغابت",
+      desc: "سرعات تنزيل ورفع ممتازة للمكاتب والشركات",
+      features: "سرعة تنزيل فائقة للملفات الضخمة, تشغيل فوري وبجودة 4K",
+      whatsapp_msg: "مرحباً شبكة غزلان نت، أريد الاشتراك في الباقة البلاتينية (16 ميغابت)"
+    },
+    {
+      name: "الباقة الفائقة",
+      speed: "24 ميغابت",
+      desc: "سرعة خارقة دون أي قيود للمحترفين",
+      features: "تحميل غير محدود بسرعات استثنائية, دعم فني ومراقبة بأولوية قصوى",
+      whatsapp_msg: "مرحباً شبكة غزلان نت، أريد الاشتراك في الباقة الفائقة (24 ميغابت)"
+    }
+  ]
+};
+
 async function seed() {
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST || 'localhost',
@@ -16,8 +87,10 @@ async function seed() {
   // Drop existing tables with foreign key checks disabled
   await conn.query('SET FOREIGN_KEY_CHECKS = 0');
   await conn.query(`
-    DROP TABLE IF EXISTS messages, conversation_participants, conversations, notifications,
-    sales_log, wallet_transactions, bills, subscribers, users, settings, mikrotik_servers, plans
+    DROP TABLE IF EXISTS ticket_replies, support_tickets, offline_payments, map_houses, map_towers,
+    messages, conversation_participants, conversations, notifications, sales_log,
+    payment_requests, wallet_transactions, bills, subscribers, users, settings,
+    mikrotik_servers, plans, audit_logs
   `);
   await conn.query('SET FOREIGN_KEY_CHECKS = 1');
 
@@ -32,9 +105,25 @@ async function seed() {
       phone VARCHAR(20),
       email VARCHAR(100),
       wallet_balance DECIMAL(12,2) DEFAULT 0.00,
+      credit_limit DECIMAL(12,2) DEFAULT 0.00,
+      commission_rate DECIMAL(5,2) DEFAULT 0.00,
+      parent_agent_id INT DEFAULT NULL,
       is_active BOOLEAN DEFAULT TRUE,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      FOREIGN KEY (parent_agent_id) REFERENCES users(id) ON DELETE SET NULL
+    )
+  `);
+
+  await conn.query(`
+    CREATE TABLE plans (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(50) NOT NULL UNIQUE,
+      price DECIMAL(12,2) NOT NULL,
+      speed_limit VARCHAR(50),
+      mikrotik_profile VARCHAR(50) NOT NULL,
+      is_active BOOLEAN DEFAULT TRUE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
@@ -56,18 +145,6 @@ async function seed() {
   `);
 
   await conn.query(`
-    CREATE TABLE plans (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      name VARCHAR(50) NOT NULL UNIQUE,
-      price DECIMAL(12,2) NOT NULL,
-      speed_limit VARCHAR(50),
-      mikrotik_profile VARCHAR(50) NOT NULL,
-      is_active BOOLEAN DEFAULT TRUE,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  await conn.query(`
       CREATE TABLE subscribers (
         id INT AUTO_INCREMENT PRIMARY KEY,
         user_id INT,
@@ -85,6 +162,9 @@ async function seed() {
         status ENUM('active', 'expired') DEFAULT 'active',
         connection_type ENUM('pppoe', 'hotspot') DEFAULT 'pppoe',
         remaining_debt DECIMAL(12,2) DEFAULT 0.00,
+        is_run_net TINYINT(1) DEFAULT 0,
+        national_id_front VARCHAR(500) DEFAULT NULL,
+        national_id_back VARCHAR(500) DEFAULT NULL,
         notes TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
@@ -176,6 +256,22 @@ async function seed() {
   `);
 
   await conn.query(`
+    CREATE TABLE payment_requests (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      subscriber_id INT,
+      subscriber_name VARCHAR(100),
+      amount DECIMAL(12,2) NOT NULL,
+      agent_id INT NOT NULL,
+      agent_name VARCHAR(100),
+      status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
+      bill_id INT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      FOREIGN KEY (agent_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  await conn.query(`
     CREATE TABLE sales_log (
       id INT AUTO_INCREMENT PRIMARY KEY,
       subscriber_id INT NOT NULL,
@@ -195,6 +291,19 @@ async function seed() {
   `);
 
   await conn.query(`
+    CREATE TABLE audit_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT,
+      username VARCHAR(50) DEFAULT NULL,
+      action VARCHAR(50),
+      details TEXT,
+      ip_address VARCHAR(45),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    )
+  `);
+
+  await conn.query(`
       CREATE TABLE settings (
         id INT AUTO_INCREMENT PRIMARY KEY,
         admin_phone VARCHAR(20) DEFAULT '',
@@ -210,8 +319,85 @@ async function seed() {
         mikrotik_host VARCHAR(100) DEFAULT '192.168.1.121',
         mikrotik_user VARCHAR(50) DEFAULT 'admin',
         mikrotik_pass VARCHAR(50) DEFAULT '123456',
-        mikrotik_port INT DEFAULT 8728
+        mikrotik_port INT DEFAULT 8728,
+        whatsapp_gateway_url VARCHAR(500) DEFAULT '',
+        whatsapp_gateway_token VARCHAR(255) DEFAULT '',
+        landing_settings LONGTEXT NULL,
+        broadcast_title VARCHAR(255) DEFAULT '',
+        broadcast_message TEXT DEFAULT NULL,
+        broadcast_active BOOLEAN DEFAULT FALSE,
+        broadcast_target ENUM('all', 'subscribers', 'agents') DEFAULT 'all'
       )
+  `);
+
+  await conn.query(`
+    CREATE TABLE map_towers (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      lat DOUBLE NOT NULL,
+      lng DOUBLE NOT NULL,
+      status ENUM('active', 'inactive', 'maintenance') DEFAULT 'active',
+      notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await conn.query(`
+    CREATE TABLE map_houses (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      lat DOUBLE NOT NULL,
+      lng DOUBLE NOT NULL,
+      subscriber_id INT NULL,
+      tower_id INT NULL,
+      dish_model VARCHAR(100) DEFAULT NULL,
+      signal_dbm INT DEFAULT NULL,
+      status ENUM('active', 'inactive', 'maintenance') DEFAULT 'active',
+      notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (subscriber_id) REFERENCES subscribers(id) ON DELETE SET NULL,
+      FOREIGN KEY (tower_id) REFERENCES map_towers(id) ON DELETE SET NULL
+    )
+  `);
+
+  await conn.query(`
+    CREATE TABLE offline_payments (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      subscriber_id INT NOT NULL,
+      amount DECIMAL(12,2) NOT NULL,
+      receipt_image VARCHAR(500) DEFAULT NULL,
+      status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
+      notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (subscriber_id) REFERENCES subscribers(id) ON DELETE CASCADE
+    )
+  `);
+
+  await conn.query(`
+    CREATE TABLE support_tickets (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      subscriber_id INT NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      description TEXT NOT NULL,
+      status ENUM('open', 'in_progress', 'resolved', 'closed') DEFAULT 'open',
+      priority ENUM('low', 'medium', 'high') DEFAULT 'medium',
+      assigned_employee_id INT DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (subscriber_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (assigned_employee_id) REFERENCES users(id) ON DELETE SET NULL
+    )
+  `);
+
+  await conn.query(`
+    CREATE TABLE ticket_replies (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      ticket_id INT NOT NULL,
+      sender_id INT NOT NULL,
+      message TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE,
+      FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+    )
   `);
 
   // Insert demo MikroTik servers
@@ -284,8 +470,8 @@ async function seed() {
     const planId = planMap[s.plan] || null;
 
     await conn.execute(
-      `INSERT INTO subscribers (user_id, username, password, fullname, phone, national_id, birth_date, expiry_date, plan_name, price, status, plan_id, connection_type)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pppoe')`,
+      `INSERT INTO subscribers (user_id, username, password, fullname, phone, national_id, birth_date, expiry_date, plan_name, price, status, plan_id, connection_type, national_id_front, national_id_back)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pppoe', NULL, NULL)`,
       [userId, s.username, 'sub123', s.name, s.phone, `${1000000000 + Math.floor(Math.random() * 9000000000)}`, '1990-01-01', s.expiry, s.plan, s.price, s.expiry > '2026-05-12' ? 'active' : 'expired', planId]
     );
   }
