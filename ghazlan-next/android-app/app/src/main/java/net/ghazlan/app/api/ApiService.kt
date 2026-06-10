@@ -40,7 +40,12 @@ data class Subscriber(
     val remaining_debt: Float?,
     val wallet_balance: Float?,
     val total_bytes_in: Long?,
-    val total_bytes_out: Long?
+    val total_bytes_out: Long?,
+    val password: String?,
+    val plan_id: Int?,
+    val mikrotik_server_id: Int?,
+    val is_run_net: Int?,
+    val notes: String?
 )
 
 data class Bill(
@@ -128,6 +133,26 @@ data class UploadResponse(
     val success: Boolean,
     val url: String?,
     val error: String?
+)
+
+data class ServerResourcesResponse(
+    val cpu: Int,
+    val memory: Int,
+    val uptime: String
+)
+
+data class UpdateSubscriberPayload(
+    val id: Int,
+    val fullname: String?,
+    val phone: String?,
+    val national_id: String?,
+    val expiry_date: String?,
+    val plan_id: Int?,
+    val connection_type: String?,
+    val status: String?,
+    val password: String?,
+    val notes: String?,
+    val is_run_net: Int?
 )
 
 data class DisconnectPayload(
@@ -259,4 +284,10 @@ interface ApiService {
 
     @GET("/api/mikrotik/online")
     suspend fun getOnlineUsers(): Response<OnlineUsersResponse>
+
+    @GET("/api/mikrotik/resources")
+    suspend fun getServerResources(@Query("server_id") serverId: Int): Response<ServerResourcesResponse>
+
+    @PUT("/api/subscribers")
+    suspend fun updateSubscriber(@Body payload: UpdateSubscriberPayload): Response<SuccessResponse>
 }

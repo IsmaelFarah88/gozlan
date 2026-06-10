@@ -37,12 +37,17 @@ export default function ExpiringSubscribers() {
 
   const handleSend = (sub: any) => {
     const leftDays = getDaysRemaining(sub.expiry_date);
+    const emojiUser = String.fromCodePoint(0x1F464);
+    const emojiCalendar = String.fromCodePoint(0x1F4C5);
+    const emojiNetwork = String.fromCodePoint(0x1F4F6);
+    const emojiHourglass = String.fromCodePoint(0x23F3);
+
     const msg = encodeURIComponent(
       `تذكير: اشتراكك في غزلان نت يقترب من الانتهاء!\n\n` +
-      `👤 اسم المستخدم: ${sub.username}\n` +
-      `📅 تاريخ الانتهاء: ${sub.expiry_date}\n` +
-      `📶 الباقة: ${sub.plan_name}\n` +
-      `⏳ متبقي: ${leftDays <= 0 ? 'منتهي' : `${leftDays} يوم`}\n\n` +
+      `${emojiUser} اسم المستخدم: ${sub.username}\n` +
+      `${emojiCalendar} تاريخ الانتهاء: ${sub.expiry_date}\n` +
+      `${emojiNetwork} الباقة: ${sub.plan_name}\n` +
+      `${emojiHourglass} متبقي: ${leftDays <= 0 ? 'منتهي' : `${leftDays} يوم`}\n\n` +
       `يرجى تجديد الاشتراك قبل انتهاء التاريخ.`
     );
     const phone = sub.phone?.replace(/^0/, '963');

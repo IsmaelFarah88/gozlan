@@ -65,6 +65,34 @@ if ($Action -eq "Install") {
     Write-Host "🎉 تم تثبيت وتشغيل الخدمة بنجاح! ستعمل في الخلفية تلقائياً عند تشغيل اللابتوب." -ForegroundColor Green
     Write-Host "🌐 يمكنك الوصول للموقع الآن عبر المتصفح." -ForegroundColor Green
 }
+elseif ($Action -eq "Restart") {
+    Write-Host "🔄 جاري إعادة تشغيل الخدمة..." -ForegroundColor Cyan
+    
+    # Stop the scheduled task if running
+    if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
+        Write-Host "🔄 جاري إيقاف الخدمة الحالية..." -ForegroundColor Cyan
+        Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+    }
+    
+    # Clean up network ports on 3000
+    Write-Host "🧹 تنظيف منفذ الشبكة (Port 3000)..." -ForegroundColor Cyan
+    $processes = Get-NetTCPConnection -LocalPort 3000 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique
+    foreach ($p in $processes) {
+        Write-Host "❌ إيقاف عملية المعالجة المعلقة PID: $p" -ForegroundColor Yellow
+        Stop-Process -Id $p -Force -ErrorAction SilentlyContinue
+    }
+    
+    Start-Sleep -Seconds 1
+    
+    # Start task again
+    if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
+        Write-Host "🚀 جاري تشغيل الخدمة مجدداً..." -ForegroundColor Cyan
+        Start-ScheduledTask -TaskName $TaskName
+        Write-Host "🎉 تم إعادة تشغيل خدمة غزلان نت بنجاح!" -ForegroundColor Green
+    } else {
+        Write-Host "❌ الخدمة غير مثبتة مسبقاً. يرجى تشغيل setup.bat لتثبيتها." -ForegroundColor Red
+    }
+}
 elseif ($Action -eq "Uninstall") {
     Write-Host "🔄 جاري إزالة خدمة غزلان نت..." -ForegroundColor Cyan
     

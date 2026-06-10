@@ -1,4 +1,4 @@
-#Tue Jun 09 20:44:16 EET 2026
+#Wed Jun 10 17:47:42 EET 2026
 base.0=C\:\\work\\gozlan\\ghazlan-next\\android-app\\app\\build\\intermediates\\dex\\debug\\mergeExtDexDebug\\classes.dex
 base.1=C\:\\work\\gozlan\\ghazlan-next\\android-app\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\0\\classes.dex
 base.2=C\:\\work\\gozlan\\ghazlan-next\\android-app\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\15\\classes.dex

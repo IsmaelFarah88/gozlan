@@ -8,11 +8,15 @@ async function main() {
   const env = {};
   if (fs.existsSync(envPath)) {
     const content = fs.readFileSync(envPath, 'utf8');
-    content.split('\n').forEach(line => {
-      const parts = line.split('=');
+    content.split(/\r?\n/).forEach(line => {
+      const trimmedLine = line.trim();
+      if (!trimmedLine || trimmedLine.startsWith('#')) return;
+      const parts = trimmedLine.split('=');
       if (parts.length >= 2) {
         const key = parts[0].trim();
-        const val = parts.slice(1).join('=').trim();
+        let val = parts.slice(1).join('=').trim();
+        if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
+        if (val.startsWith("'") && val.endsWith("'")) val = val.slice(1, -1);
         env[key] = val;
       }
     });

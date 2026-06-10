@@ -11,28 +11,48 @@ export async function GET() {
     }
 
     // 1. Total agents balance
-    const agentsBalance = await query<Array<RowDataPacket>>(
-      "SELECT SUM(wallet_balance) as total FROM users WHERE role = 'agent'"
-    );
-    const totalAgentsBalance = Number(agentsBalance[0]?.total || 0);
+    let totalAgentsBalance = 0;
+    try {
+      const agentsBalance = await query<Array<RowDataPacket>>(
+        "SELECT SUM(wallet_balance) as total FROM users WHERE role = 'agent'"
+      );
+      totalAgentsBalance = Number(agentsBalance[0]?.total || 0);
+    } catch (e) {
+      console.error('agentsBalance query failed:', e);
+    }
 
     // 2. Total subscribers debt
-    const subscribersDebt = await query<Array<RowDataPacket>>(
-      "SELECT SUM(remaining_debt) as total FROM subscribers"
-    );
-    const totalSubscribersDebt = Number(subscribersDebt[0]?.total || 0);
+    let totalSubscribersDebt = 0;
+    try {
+      const subscribersDebt = await query<Array<RowDataPacket>>(
+        "SELECT SUM(remaining_debt) as total FROM subscribers"
+      );
+      totalSubscribersDebt = Number(subscribersDebt[0]?.total || 0);
+    } catch (e) {
+      console.error('subscribersDebt query failed:', e);
+    }
 
     // 3. Sales today
-    const salesToday = await query<Array<RowDataPacket>>(
-      "SELECT SUM(amount_paid) as total FROM sales_log WHERE renewal_date = CURDATE()"
-    );
-    const totalSalesToday = Number(salesToday[0]?.total || 0);
+    let totalSalesToday = 0;
+    try {
+      const salesToday = await query<Array<RowDataPacket>>(
+        "SELECT SUM(amount_paid) as total FROM sales_log WHERE renewal_date = CURDATE()"
+      );
+      totalSalesToday = Number(salesToday[0]?.total || 0);
+    } catch (e) {
+      console.error('salesToday query failed:', e);
+    }
 
     // 4. Sales this month
-    const salesMonth = await query<Array<RowDataPacket>>(
-      "SELECT SUM(amount_paid) as total FROM sales_log WHERE MONTH(renewal_date) = MONTH(CURDATE()) AND YEAR(renewal_date) = YEAR(CURDATE())"
-    );
-    const totalSalesMonth = Number(salesMonth[0]?.total || 0);
+    let totalSalesMonth = 0;
+    try {
+      const salesMonth = await query<Array<RowDataPacket>>(
+        "SELECT SUM(amount_paid) as total FROM sales_log WHERE MONTH(renewal_date) = MONTH(CURDATE()) AND YEAR(renewal_date) = YEAR(CURDATE())"
+      );
+      totalSalesMonth = Number(salesMonth[0]?.total || 0);
+    } catch (e) {
+      console.error('salesMonth query failed:', e);
+    }
 
     // 5. Pending payment requests count
     let pendingPaymentRequests = 0;
@@ -57,11 +77,17 @@ export async function GET() {
     }
 
     // 7. Subscriber counts
-    const subCounts = await query<Array<RowDataPacket>>(
-      "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active FROM subscribers"
-    );
-    const totalSubscribers = Number(subCounts[0]?.total || 0);
-    const activeSubscribers = Number(subCounts[0]?.active || 0);
+    let totalSubscribers = 0;
+    let activeSubscribers = 0;
+    try {
+      const subCounts = await query<Array<RowDataPacket>>(
+        "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active FROM subscribers"
+      );
+      totalSubscribers = Number(subCounts[0]?.total || 0);
+      activeSubscribers = Number(subCounts[0]?.active || 0);
+    } catch (e) {
+      console.error('subCounts query failed:', e);
+    }
 
     return NextResponse.json({
       total_agents_balance: totalAgentsBalance,

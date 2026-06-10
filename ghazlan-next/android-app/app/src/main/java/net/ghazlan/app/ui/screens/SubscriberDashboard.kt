@@ -1,6 +1,7 @@
 package net.ghazlan.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.shadow
 import kotlinx.coroutines.launch
 import net.ghazlan.app.api.Bill
 import net.ghazlan.app.api.Subscriber
@@ -72,19 +74,33 @@ fun SubscriberDashboard(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PremiumBackgroundBrush)
+            .liquidGlassBackground()
     ) {
         // App Header
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(0.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .
+                shadow(
+                    elevation = 10.dp,
+                    shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+                    ambientColor = Gold.copy(alpha = 0.15f),
+                    spotColor = Gold.copy(alpha = 0.25f)
+                )
+                .background(
+                    Color(0xFF111827).copy(alpha = 0.75f),
+                    RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                )
+                .border(
+                    width = 1.dp,
+                    brush = GlassBorderBrush,
+                    shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                )
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -117,21 +133,11 @@ fun SubscriberDashboard(
         }
 
         // Tabs
-        TabRow(
+        GlassSegmentedTabRow(
             selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-            contentColor = Gold
-        ) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }) {
-                Text(text = "الاشتراك", modifier = Modifier.padding(14.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }) {
-                Text(text = "الدردشة", modifier = Modifier.padding(14.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }) {
-                Text(text = "الفواتير", modifier = Modifier.padding(14.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-        }
+            tabs = listOf("الاشتراك", "الدردشة", "الفواتير"),
+            onTabSelected = { selectedTab = it }
+        )
 
         if (isLoading) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -295,7 +301,7 @@ fun SubscriptionTab(subscriber: Subscriber?, onRenew: () -> Unit) {
                         )
                     }
 
-                    Button(
+                    PremiumButton(
                         onClick = {
                             isRenewing = true
                             renewalMessage = null
@@ -323,12 +329,9 @@ fun SubscriptionTab(subscriber: Subscriber?, onRenew: () -> Unit) {
                             }
                         },
                         enabled = !isRenewing,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
-                            .premiumButton()
                     ) {
                         if (isRenewing) {
                             CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(24.dp))

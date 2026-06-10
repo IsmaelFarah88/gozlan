@@ -2,8 +2,10 @@ package net.ghazlan.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +24,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.shadow
+import android.content.Intent
+import android.net.Uri
 import kotlinx.coroutines.launch
 import net.ghazlan.app.api.*
 import net.ghazlan.app.ui.theme.*
@@ -79,19 +84,32 @@ fun AdminDashboard(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PremiumBackgroundBrush)
+            .liquidGlassBackground()
     ) {
         // App Header
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(0.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 10.dp,
+                    shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+                    ambientColor = Gold.copy(alpha = 0.15f),
+                    spotColor = Gold.copy(alpha = 0.25f)
+                )
+                .background(
+                    Color(0xFF111827).copy(alpha = 0.75f),
+                    RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                )
+                .border(
+                    width = 1.dp,
+                    brush = GlassBorderBrush,
+                    shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                )
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -124,24 +142,11 @@ fun AdminDashboard(
         }
 
         // Tabs
-        TabRow(
+        GlassSegmentedTabRow(
             selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-            contentColor = Gold
-        ) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }) {
-                Text(text = "المالية", modifier = Modifier.padding(12.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }) {
-                Text(text = "المشتركون", modifier = Modifier.padding(12.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }) {
-                Text(text = "الشبكة والتحكم", modifier = Modifier.padding(12.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-            Tab(selected = selectedTab == 3, onClick = { selectedTab = 3 }) {
-                Text(text = "إعلانات ودعم", modifier = Modifier.padding(12.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-        }
+            tabs = listOf("المالية", "المشتركون", "الشبكة والتحكم", "إعلانات ودعم"),
+            onTabSelected = { selectedTab = it }
+        )
 
         if (isLoading) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -425,6 +430,8 @@ fun AdminSubscribersTab() {
     var serversList by remember { mutableStateOf<List<MikroTikServer>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var selectedSubscriberDetails by remember { mutableStateOf<Subscriber?>(null) }
+    var subscriberToEdit by remember { mutableStateOf<Subscriber?>(null) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -482,35 +489,27 @@ fun AdminSubscribersTab() {
                 fontWeight = FontWeight.Bold
             )
 
-            Button(
+            PremiumButton(
                 onClick = { showAddDialog = true },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .height(38.dp)
-                    .premiumButton()
+                modifier = Modifier.height(38.dp)
             ) {
-                Icon(imageVector = Icons.Filled.Add, contentDescription = "إضافة", tint = Color.Black)
-                Spacer(modifier = Modifier.width(4.dp))
+                Icon(imageVector = Icons.Filled.Add, contentDescription = "إضافة", tint = Color.Black, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(text = "إضافة مشترك", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        OutlinedTextField(
+        PremiumTextField(
             value = searchQuery,
             onValueChange = {
                 searchQuery = it
                 fetchSubscribers(it)
             },
-            placeholder = { Text("ابحث باسم المستخدم أو الهاتف...") },
-            singleLine = true,
+            label = "البحث",
+            placeholder = "ابحث باسم المستخدم أو الهاتف...",
             trailingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = "بحث", tint = Gold) },
-            colors = TextFieldDefaults.outlinedTextFieldColors(
-                focusedBorderColor = Gold,
-                unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f)
-            ),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -537,6 +536,7 @@ fun AdminSubscribersTab() {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .premiumCard()
+                                .clickable { selectedSubscriberDetails = sub }
                                 .padding(16.dp)
                         ) {
                             Column {
@@ -549,7 +549,7 @@ fun AdminSubscribersTab() {
                                         Text(text = sub.fullname ?: sub.username, color = Color.White, fontWeight = FontWeight.Bold)
                                         Text(text = "اسم الحساب: ${sub.username}", color = TextGray, fontSize = 12.sp)
                                     }
-                                    StatusBadge(status = sub.status)
+                                    StatusBadge(status = sub.status ?: "active")
                                 }
 
                                 Divider(modifier = Modifier.padding(vertical = 10.dp), color = Color.White.copy(alpha = 0.05f))
@@ -591,6 +591,30 @@ fun AdminSubscribersTab() {
             }
         )
     }
+
+    selectedSubscriberDetails?.let { sub ->
+        SubscriberDetailsDialog(
+            subscriber = sub,
+            onDismiss = { selectedSubscriberDetails = null },
+            onEditClick = {
+                selectedSubscriberDetails = null
+                subscriberToEdit = sub
+            }
+        )
+    }
+
+    subscriberToEdit?.let { sub ->
+        EditSubscriberDialog(
+            subscriber = sub,
+            plans = plansList,
+            servers = serversList,
+            onDismiss = { subscriberToEdit = null },
+            onSuccess = {
+                subscriberToEdit = null
+                fetchSubscribers("")
+            }
+        )
+    }
 }
 
 // ---------------------------------------------------------
@@ -604,6 +628,8 @@ fun AdminMikroTikTab() {
     var selectedServerId by remember { mutableStateOf<Int?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var isBackingUp by remember { mutableStateOf(false) }
+    var serverResources by remember { mutableStateOf<ServerResourcesResponse?>(null) }
+    var isLoadingResources by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -631,7 +657,28 @@ fun AdminMikroTikTab() {
     }
 
     LaunchedEffect(selectedServerId) {
+        if (selectedServerId == null) {
+            serverResources = null
+            return@LaunchedEffect
+        }
         loadOnlineUsers()
+        isLoadingResources = true
+        scope.launch {
+            try {
+                val api = NetworkClient.getApiService(context)
+                val response = api.getServerResources(selectedServerId!!)
+                if (response.isSuccessful && response.body() != null) {
+                    serverResources = response.body()
+                } else {
+                    serverResources = null
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                serverResources = null
+            } finally {
+                isLoadingResources = false
+            }
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -665,6 +712,94 @@ fun AdminMikroTikTab() {
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        if (serversList.isNotEmpty()) {
+            Text(text = "اختر السيرفر للتحكم واستعراض الموارد:", color = TextGray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(6.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+            ) {
+                items(serversList) { server ->
+                    val isSelected = selectedServerId == server.id
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                if (isSelected) Gold.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.05f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) Gold else Color.White.copy(alpha = 0.1f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .clickable { selectedServerId = server.id }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = server.name,
+                                color = if (isSelected) Gold else Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = server.host,
+                                color = TextGray,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isLoadingResources) {
+            Box(modifier = Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Gold, modifier = Modifier.size(24.dp))
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        } else if (serverResources != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .premiumCard()
+                    .padding(16.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = "📊 حالة السيرفر والتحمل", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "متصل ✔", color = Color(0xFF10B981), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Divider(color = Color.White.copy(alpha = 0.05f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text = "المعالج CPU", color = TextGray, fontSize = 11.sp)
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(text = "${serverResources!!.cpu}%", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text = "الذاكرة RAM", color = TextGray, fontSize = 11.sp)
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(text = "${serverResources!!.memory}%", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text = "التشغيل Uptime", color = TextGray, fontSize = 11.sp)
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(text = serverResources!!.uptime, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -672,7 +807,7 @@ fun AdminMikroTikTab() {
         ) {
             Text(text = "سجل المتصلين بالمايكروتك حالياً", color = TextGray, fontSize = 12.sp)
 
-            Button(
+            PremiumButton(
                 onClick = {
                     if (selectedServerId != null) {
                         isBackingUp = true
@@ -692,17 +827,13 @@ fun AdminMikroTikTab() {
                     }
                 },
                 enabled = selectedServerId != null && !isBackingUp,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .height(38.dp)
-                    .premiumButton()
+                modifier = Modifier.height(38.dp)
             ) {
                 if (isBackingUp) {
                     CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(18.dp))
                 } else {
-                    Icon(imageVector = Icons.Filled.Backup, contentDescription = "نسخ احتياطي", tint = Color.Black)
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(imageVector = Icons.Filled.Backup, contentDescription = "نسخ احتياطي", tint = Color.Black, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(text = "أخذ نسخة احتياطية", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
@@ -841,27 +972,19 @@ fun AdminSupportTab() {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(text = "قم بنشر تعميم فوري للمشتركين والوكلاء يظهر في أعلى شاشاتهم فوراً.", color = TextGray, fontSize = 12.sp)
 
-                OutlinedTextField(
+                PremiumTextField(
                     value = announcementTitle,
                     onValueChange = { announcementTitle = it },
-                    label = { Text("عنوان التعميم") },
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(
-                        focusedBorderColor = Gold,
-                        unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f)
-                    ),
+                    label = "عنوان التعميم",
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
+                PremiumTextField(
                     value = announcementMessage,
                     onValueChange = { announcementMessage = it },
-                    label = { Text("تفاصيل الإعلان") },
+                    label = "تفاصيل الإعلان",
+                    singleLine = false,
                     minLines = 3,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(
-                        focusedBorderColor = Gold,
-                        unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f)
-                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -869,11 +992,11 @@ fun AdminSupportTab() {
                     Text(text = it, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
 
-                Button(
+                PremiumButton(
                     onClick = {
                         if (announcementTitle.isBlank() || announcementMessage.isBlank()) {
                             statusMessage = "الرجاء إدخال العنوان والمحتوى"
-                            return@Button
+                            return@PremiumButton
                         }
                         isSending = true
                         statusMessage = null
@@ -897,12 +1020,9 @@ fun AdminSupportTab() {
                         }
                     },
                     enabled = !isSending,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
-                        .premiumButton()
                 ) {
                     if (isSending) {
                         CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(20.dp))
@@ -954,40 +1074,32 @@ fun AddSubscriberDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
+                PremiumTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text("اسم المستخدم (Username)") },
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
+                    label = "اسم المستخدم (Username)",
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
+                PremiumTextField(
                     value = fullname,
                     onValueChange = { fullname = it },
-                    label = { Text("الاسم الكامل للمشترك") },
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
+                    label = "الاسم الكامل للمشترك",
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
+                PremiumTextField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text("رقم الهاتف") },
-                    singleLine = true,
+                    label = "رقم الهاتف",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
+                PremiumTextField(
                     value = nationalId,
                     onValueChange = { nationalId = it },
-                    label = { Text("الرقم الوطني للهوية") },
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
+                    label = "الرقم الوطني للهوية",
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1107,5 +1219,324 @@ fun StatusBadge(status: String) {
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(text = text, color = txtColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SubscriberDetailsDialog(
+    subscriber: Subscriber,
+    onDismiss: () -> Unit,
+    onEditClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val cleanPhone = (subscriber.phone ?: "").replace("+", "").replace(" ", "").replace("-", "")
+
+    val openWhatsApp = { textTemplate: String ->
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$cleanPhone?text=${Uri.encode(textTemplate)}"))
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = "📋 تفاصيل المشترك", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                AdminDetailRow(label = "الاسم الكامل", value = subscriber.fullname ?: "—")
+                AdminDetailRow(label = "اسم المستخدم", value = subscriber.username)
+                AdminDetailRow(label = "كلمة المرور", value = subscriber.password ?: "—")
+                AdminDetailRow(label = "الهاتف", value = subscriber.phone ?: "—")
+                AdminDetailRow(label = "الرقم الوطني", value = subscriber.national_id ?: "—")
+                AdminDetailRow(label = "الباقة", value = subscriber.plan_name ?: "—")
+                AdminDetailRow(label = "السعر", value = "${(subscriber.price ?: 0f).toInt().toLocaleString()} ل.س")
+                AdminDetailRow(label = "تاريخ الانتهاء", value = subscriber.expiry_date ?: "—")
+                AdminDetailRow(label = "الديون المستحقة", value = "${(subscriber.remaining_debt ?: 0f).toInt().toLocaleString()} ل.س")
+                AdminDetailRow(label = "الحالة", value = if (subscriber.status == "active") "نشط" else "منتهي")
+                AdminDetailRow(label = "رن نت", value = if (subscriber.is_run_net == 1) "نعم" else "لا")
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Divider(color = Color.White.copy(alpha = 0.05f))
+                Text(text = "💬 إرسال عبر الواتساب:", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+
+                Button(
+                    onClick = {
+                        val text = "📡 شبكة غزلان نت 📡\nمرحباً ${subscriber.fullname ?: ""}\n👤 اسم المستخدم: ${subscriber.username}\n🔑 كلمة المرور: ${subscriber.password ?: ""}\n📅 تاريخ الانتهاء: ${subscriber.expiry_date ?: ""}\n📶 الباقة: ${subscriber.plan_name ?: ""}"
+                        openWhatsApp(text)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "إرسال الإعدادات 📱", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+
+                Button(
+                    onClick = {
+                        val text = "📡 تنبيه غزلان نت 📡\nأهلاً ${subscriber.fullname ?: ""}\nنذكرك بأن اشتراكك ينتهي في ${subscriber.expiry_date ?: ""}.\nيرجى التجديد قبل انتهاء الاشتراك ⏰"
+                        openWhatsApp(text)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEAB308)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "تذكير بالانتهاء 🔔", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+
+                Button(
+                    onClick = {
+                        val text = "📡 شبكة غزلان نت 📡\nمرحباً ${subscriber.fullname ?: ""}\nتم استلام دفعتك وتجديد الاشتراك بنجاح!\n💰 المبلغ: ${(subscriber.price ?: 0f).toInt()} ل.س\n📅 تاريخ الانتهاء الجديد: ${subscriber.expiry_date ?: ""}\nشكراً لتعاملك معنا وتمنياتنا لك بإنترنت ممتع! 🌐"
+                        openWhatsApp(text)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "تأكيد الدفع والتجديد ✔", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onEditClick,
+                colors = ButtonDefaults.buttonColors(containerColor = Gold)
+            ) {
+                Text(text = "تعديل البيانات ✏", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "إلغاء", color = Color.Gray)
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditSubscriberDialog(
+    subscriber: Subscriber,
+    plans: List<Plan>,
+    servers: List<MikroTikServer>,
+    onDismiss: () -> Unit,
+    onSuccess: () -> Unit
+) {
+    var fullname by remember { mutableStateOf(subscriber.fullname ?: "") }
+    var phone by remember { mutableStateOf(subscriber.phone ?: "") }
+    var nationalId by remember { mutableStateOf(subscriber.national_id ?: "") }
+    var password by remember { mutableStateOf(subscriber.password ?: "") }
+    
+    var selectedPlanId by remember { mutableStateOf(subscriber.plan_id ?: (plans.firstOrNull()?.id ?: 0)) }
+    var selectedServerId by remember { mutableStateOf(subscriber.mikrotik_server_id ?: (servers.firstOrNull()?.id ?: 0)) }
+    var connectionType by remember { mutableStateOf(subscriber.connection_type ?: "pppoe") }
+    var status by remember { mutableStateOf(subscriber.status ?: "active") }
+    var isRunNet by remember { mutableStateOf(subscriber.is_run_net ?: 0) }
+    var notes by remember { mutableStateOf(subscriber.notes ?: "") }
+    var expiryDate by remember { mutableStateOf(subscriber.expiry_date ?: "") }
+    
+    var isSubmitting by remember { mutableStateOf(false) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = "✏ تعديل بيانات المشترك", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PremiumTextField(
+                    value = subscriber.username,
+                    onValueChange = {},
+                    label = "اسم المستخدم (لا يمكن تعديله)",
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                PremiumTextField(
+                    value = fullname,
+                    onValueChange = { fullname = it },
+                    label = "الاسم الكامل للمشترك",
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                PremiumTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = "كلمة المرور",
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                PremiumTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = "رقم الهاتف",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                PremiumTextField(
+                    value = nationalId,
+                    onValueChange = { nationalId = it },
+                    label = "الرقم الوطني للهوية",
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                PremiumTextField(
+                    value = expiryDate,
+                    onValueChange = { expiryDate = it },
+                    label = "تاريخ الانتهاء (YYYY-MM-DD)",
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                PremiumTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = "ملاحظات",
+                    singleLine = false,
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(text = "حالة الاشتراك", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TextGray)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = status == "active", onClick = { status = "active" })
+                        Text(text = "نشط")
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = status == "expired", onClick = { status = "expired" })
+                        Text(text = "منتهي")
+                    }
+                }
+
+                Text(text = "نوع الاتصال", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TextGray)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = connectionType == "pppoe", onClick = { connectionType = "pppoe" })
+                        Text(text = "PPPoE")
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = connectionType == "hotspot", onClick = { connectionType = "hotspot" })
+                        Text(text = "Hotspot")
+                    }
+                }
+
+                if (plans.isNotEmpty()) {
+                    Text(text = "اختر الباقة", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TextGray)
+                    plans.forEach { plan ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            RadioButton(selected = selectedPlanId == plan.id, onClick = { selectedPlanId = plan.id })
+                            Text(text = "${plan.name} (${plan.price.toInt()} ل.س)")
+                        }
+                    }
+                }
+
+                if (servers.isNotEmpty()) {
+                    Text(text = "سيرفر المايكروتك", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TextGray)
+                    servers.forEach { srv ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            RadioButton(selected = selectedServerId == srv.id, onClick = { selectedServerId = srv.id })
+                            Text(text = srv.name)
+                        }
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = isRunNet == 1, onCheckedChange = { isRunNet = if (it) 1 else 0 })
+                    Text(text = "تفعيل ميزة رن نت (RUNNET)")
+                }
+
+                errorMsg?.let {
+                    Text(text = it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (fullname.isBlank() || phone.isBlank() || nationalId.isBlank() || password.isBlank() || expiryDate.isBlank()) {
+                        errorMsg = "جميع الحقول مطلوبة"
+                        return@Button
+                    }
+                    isSubmitting = true
+                    errorMsg = null
+                    scope.launch {
+                        try {
+                            val api = NetworkClient.getApiService(context)
+                            val response = api.updateSubscriber(
+                                UpdateSubscriberPayload(
+                                    id = subscriber.id,
+                                    fullname = fullname.trim(),
+                                    phone = phone.trim(),
+                                    national_id = nationalId.trim(),
+                                    expiry_date = expiryDate.trim(),
+                                    plan_id = selectedPlanId,
+                                    connection_type = connectionType,
+                                    status = status,
+                                    password = password.trim(),
+                                    notes = notes.trim(),
+                                    is_run_net = isRunNet
+                                )
+                            )
+                            if (response.isSuccessful) {
+                                onSuccess()
+                            } else {
+                                errorMsg = response.errorBody()?.string() ?: "حدث خطأ أثناء التعديل"
+                            }
+                        } catch (e: Exception) {
+                            errorMsg = "خطأ في الاتصال بالخادم"
+                            e.printStackTrace()
+                        } finally {
+                            isSubmitting = false
+                        }
+                    }
+                },
+                enabled = !isSubmitting,
+                colors = ButtonDefaults.buttonColors(containerColor = Gold)
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(18.dp))
+                } else {
+                    Text(text = "حفظ التعديلات", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "إلغاء", color = Color.Gray)
+            }
+        }
+    )
+}
+
+@Composable
+fun AdminDetailRow(label: String, value: String, valueColor: Color = Color.White) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, color = TextGray, fontSize = 13.sp)
+        Text(text = value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }

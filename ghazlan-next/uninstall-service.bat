@@ -4,11 +4,11 @@ title شبكة غزلان نت - إلغاء تثبيت الخدمة
 
 :: Check for administrative privileges
 net session >nul 2>&1
-if %errorlevel% neq 0 (
-    echo [=] جاري طلب صلاحيات المسؤول للتشغيل...
-    powershell -Command "Start-Process -FilePath '%0' -ArgumentList 'elevated' -Verb RunAs"
-    exit /b
-)
+if %errorlevel% equ 0 goto admin_ok
+echo [=] جاري طلب صلاحيات المسؤول للتشغيل...
+powershell -Command "Start-Process -FilePath '%0' -ArgumentList 'elevated' -Verb RunAs"
+exit /b
+:admin_ok
 
 cls
 echo ====================================================

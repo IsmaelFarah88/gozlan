@@ -304,6 +304,20 @@ export default function AdminSettings() {
                 </div>
               </div>
             </div>
+
+            <div className="bg-[#111] border border-[#222] rounded-2xl p-4 sm:p-6 shadow-lg">
+              <h3 className="text-base sm:text-lg font-black text-[#d4af37] mb-4">💾 النسخ الاحتياطي لقاعدة البيانات</h3>
+              <p className="text-gray-400 text-xs mb-4">قم بتنزيل نسخة احتياطية كاملة من قاعدة بيانات النظام (ملف SQL) لاسترجاعها أو نقلها لجهاز آخر.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.href = '/api/admin/backup';
+                }}
+                className="btn-gold px-6 py-2.5 border-none rounded-xl cursor-pointer font-black text-sm shadow-[0_4px_15px_rgba(212,175,55,0.15)]"
+              >
+                <i className="fas fa-download" /> تحميل نسخة احتياطية (SQL)
+              </button>
+            </div>
           </div>
         )}
 

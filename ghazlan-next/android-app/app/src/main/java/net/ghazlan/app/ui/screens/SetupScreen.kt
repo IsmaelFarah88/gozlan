@@ -37,7 +37,7 @@ fun SetupScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PremiumBackgroundBrush)
+            .liquidGlassBackground()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -89,20 +89,15 @@ fun SetupScreen(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    OutlinedTextField(
+                    PremiumTextField(
                         value = urlInput,
                         onValueChange = { urlInput = it },
-                        label = { Text("عنوان خادم الويب (IP / Domain)") },
-                        placeholder = { Text("http://192.168.1.100:3000") },
+                        label = "عنوان خادم الويب (IP / Domain)",
+                        placeholder = "http://192.168.1.100:3000",
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Uri,
                             imeAction = ImeAction.Done
-                        ),
-                        colors = TextFieldDefaults.outlinedTextFieldColors(
-                            focusedBorderColor = Gold,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-                            focusedLabelColor = Gold
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )

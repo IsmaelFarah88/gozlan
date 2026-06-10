@@ -28,6 +28,7 @@ import net.ghazlan.app.api.Message
 import net.ghazlan.app.api.SendMessagePayload
 import net.ghazlan.app.utils.NetworkClient
 import net.ghazlan.app.utils.SessionManager
+import net.ghazlan.app.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,15 +171,12 @@ fun ChatScreen(
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                PremiumTextField(
                     value = inputMessage,
                     onValueChange = { inputMessage = it },
-                    placeholder = { Text("اكتب رسالتك هنا...") },
+                    placeholder = "اكتب رسالتك هنا...",
+                    label = "",
                     singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = Color.DarkGray
-                    ),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Send

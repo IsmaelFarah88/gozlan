@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.shadow
 import kotlinx.coroutines.launch
 import net.ghazlan.app.api.PaymentRequest
 import net.ghazlan.app.api.Subscriber
@@ -86,19 +87,32 @@ fun AgentDashboard(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PremiumBackgroundBrush)
+            .liquidGlassBackground()
     ) {
         // App Header
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(0.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 10.dp,
+                    shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+                    ambientColor = Gold.copy(alpha = 0.15f),
+                    spotColor = Gold.copy(alpha = 0.25f)
+                )
+                .background(
+                    Color(0xFF111827).copy(alpha = 0.75f),
+                    RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                )
+                .border(
+                    width = 1.dp,
+                    brush = GlassBorderBrush,
+                    shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                )
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -131,21 +145,11 @@ fun AgentDashboard(
         }
 
         // Tabs
-        TabRow(
+        GlassSegmentedTabRow(
             selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-            contentColor = Gold
-        ) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }) {
-                Text(text = "المحفظة", modifier = Modifier.padding(14.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }) {
-                Text(text = "المشتركون", modifier = Modifier.padding(14.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }) {
-                Text(text = "الدعم", modifier = Modifier.padding(14.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-        }
+            tabs = listOf("المحفظة", "المشتركون", "الدعم"),
+            onTabSelected = { selectedTab = it }
+        )
 
         if (isLoading) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -245,26 +249,23 @@ fun WalletTab(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Button(
+                        PremiumButton(
                             onClick = onRenewClick,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
-                                .premiumButton()
                         ) {
                             Text(text = "تجديد لمشترك 🔄", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         
                         Button(
                             onClick = onTopupClick,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1F2937)),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.05f)),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
-                                .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                                .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
                         ) {
                             Text(text = "طلب رصيد 💰", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
@@ -274,12 +275,12 @@ fun WalletTab(
 
                     Button(
                         onClick = onTransferClick,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D3748)),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.05f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(46.dp)
-                            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
                     ) {
                         Text(text = "تحويل لوكيل فرعي 👥", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
@@ -386,11 +387,11 @@ fun SubscribersSearchTab() {
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        OutlinedTextField(
+        PremiumTextField(
             value = queryStr,
             onValueChange = { queryStr = it },
-            placeholder = { Text("بحث عن مشترك بالاسم أو يوزر الاشتراك...") },
-            singleLine = true,
+            label = "البحث",
+            placeholder = "بحث عن مشترك بالاسم أو يوزر الاشتراك...",
             trailingIcon = {
                 IconButton(onClick = {
                     if (queryStr.isBlank()) return@IconButton
@@ -415,11 +416,6 @@ fun SubscribersSearchTab() {
                     Icon(imageVector = Icons.Filled.Search, contentDescription = "بحث", tint = Gold)
                 }
             },
-            colors = TextFieldDefaults.outlinedTextFieldColors(
-                focusedBorderColor = Gold,
-                unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f),
-                focusedLabelColor = Gold
-            ),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -511,22 +507,18 @@ fun TopupDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(text = "قم بتقديم طلب شحن رصيد للمحفظة للعميل أو لحسابك الشخصي بانتظار موافقة المدير.", fontSize = 12.sp, color = TextGray)
                 
-                OutlinedTextField(
+                PremiumTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("اسم المشترك أو الوصف") },
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
+                    label = "اسم المشترك أو الوصف",
                     modifier = Modifier.fillMaxWidth()
                 )
                 
-                OutlinedTextField(
+                PremiumTextField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text("المبلغ المطلوب (ل.س)") },
+                    label = "المبلغ المطلوب (ل.س)",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
                     modifier = Modifier.fillMaxWidth()
                 )
                 
@@ -536,11 +528,11 @@ fun TopupDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(
+            PremiumButton(
                 onClick = {
                     if (name.isBlank() || amount.isBlank()) {
                         errMsg = "يرجى تعبئة الحقول كاملة"
-                        return@Button
+                        return@PremiumButton
                     }
                     isSending = true
                     errMsg = null
@@ -561,7 +553,7 @@ fun TopupDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
                     }
                 },
                 enabled = !isSending,
-                colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                modifier = Modifier.height(44.dp)
             ) {
                 if (isSending) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(18.dp))
                 else Text("إرسال الطلب", color = Color.Black, fontWeight = FontWeight.Bold)
@@ -591,23 +583,19 @@ fun TransferDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(text = "قم بتحويل رصيد من محفظتك إلى وكيل فرعي بشكل مباشر.", fontSize = 12.sp, color = TextGray)
                 
-                OutlinedTextField(
+                PremiumTextField(
                     value = subagentId,
                     onValueChange = { subagentId = it },
-                    label = { Text("معرف الوكيل الفرعي (ID)") },
+                    label = "معرف الوكيل الفرعي (ID)",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
                     modifier = Modifier.fillMaxWidth()
                 )
                 
-                OutlinedTextField(
+                PremiumTextField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text("المبلغ المراد تحويله (ل.س)") },
+                    label = "المبلغ المراد تحويله (ل.س)",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
                     modifier = Modifier.fillMaxWidth()
                 )
                 
@@ -617,13 +605,13 @@ fun TransferDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(
+            PremiumButton(
                 onClick = {
                     val targetId = subagentId.toIntOrNull()
                     val valAmount = amount.toDoubleOrNull()
                     if (targetId == null || valAmount == null) {
                         errMsg = "يرجى إدخال قيم عددية صالحة"
-                        return@Button
+                        return@PremiumButton
                     }
                     isSending = true
                     errMsg = null
@@ -644,7 +632,7 @@ fun TransferDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
                     }
                 },
                 enabled = !isSending,
-                colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                modifier = Modifier.height(44.dp)
             ) {
                 if (isSending) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(18.dp))
                 else Text("تحويل الرصيد", color = Color.Black, fontWeight = FontWeight.Bold)
@@ -673,12 +661,10 @@ fun RenewDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(text = "قم بتجديد باقة العميل وسيتم خصم سعر الباقة من رصيد محفظتك.", fontSize = 12.sp, color = TextGray)
                 
-                OutlinedTextField(
+                PremiumTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text("اسم المستخدم (يوزر المشترك)") },
-                    singleLine = true,
-                    colors = TextFieldDefaults.outlinedTextFieldColors(focusedBorderColor = Gold),
+                    label = "اسم المستخدم (يوزر المشترك)",
                     modifier = Modifier.fillMaxWidth()
                 )
                 
@@ -688,11 +674,11 @@ fun RenewDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(
+            PremiumButton(
                 onClick = {
                     if (username.isBlank()) {
                         errMsg = "الرجاء إدخال اسم المستخدم"
-                        return@Button
+                        return@PremiumButton
                     }
                     isSending = true
                     errMsg = null
@@ -713,7 +699,7 @@ fun RenewDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
                     }
                 },
                 enabled = !isSending,
-                colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                modifier = Modifier.height(44.dp)
             ) {
                 if (isSending) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(18.dp))
                 else Text("تجديد الاشتراك", color = Color.Black, fontWeight = FontWeight.Bold)

@@ -164,14 +164,22 @@ export default function SubscriberDetail() {
   };
 
   const daysLeft = getDaysRemaining(sub.expiry_date);
+  const emojiDeer = String.fromCodePoint(0x1F98C);
+  const emojiUser = String.fromCodePoint(0x1F464);
+  const emojiKey = String.fromCodePoint(0x1F511);
+  const emojiCalendar = String.fromCodePoint(0x1F4C5);
+  const emojiNetwork = String.fromCodePoint(0x1F4F6);
+  const emojiMoney = String.fromCodePoint(0x1F4B0);
+  const emojiGlobe = String.fromCodePoint(0x1F310);
+
   const waMsg = encodeURIComponent(
-    `🦌 غزلان نت 🦌\nمرحباً ${sub.fullname}\n👤 يوزر: ${sub.username}\n🔑 باسوورد: ${sub.password}\n📅 انتهاء: ${sub.expiry_date}\n📶 الباقة: ${sub.plan_name}`
+    `${emojiDeer} غزلان نت ${emojiDeer}\nمرحباً ${sub.fullname}\n${emojiUser} يوزر: ${sub.username}\n${emojiKey} باسوورد: ${sub.password}\n${emojiCalendar} انتهاء: ${sub.expiry_date}\n${emojiNetwork} الباقة: ${sub.plan_name}`
   );
   const waAlert = encodeURIComponent(
-    `🦌 تنبيه غزلان نت 🦌\nأهلاً ${sub.fullname}\nنذكرك بأن اشتراكك ينتهي في ${sub.expiry_date}.\nيرجى التجديد قبل انتهاء الاشتراك.`
+    `${emojiDeer} تنبيه غزلان نت ${emojiDeer}\nأهلاً ${sub.fullname}\nنذكرك بأن اشتراكك ينتهي في ${sub.expiry_date}.\nيرجى التجديد قبل انتهاء الاشتراك.`
   );
   const waPaymentConfirm = encodeURIComponent(
-    `🦌 شبكة غزلان نت 🦌\nمرحباً ${sub.fullname}\nتم استلام دفعتك وتجديد الاشتراك بنجاح!\n💰 المبلغ: ${sub.price?.toLocaleString('ar-SA')} ل.س\n📅 تاريخ الانتهاء الجديد: ${sub.expiry_date}\nشكراً لتعاملك معنا وتمنياتنا لك بإنترنت ممتع! 🌐`
+    `${emojiDeer} شبكة غزلان نت ${emojiDeer}\nمرحباً ${sub.fullname}\nتم استلام دفعتك وتجديد الاشتراك بنجاح!\n${emojiMoney} المبلغ: ${sub.price?.toLocaleString('ar-SA')} ل.س\n${emojiCalendar} تاريخ الانتهاء الجديد: ${sub.expiry_date}\nشكراً لتعاملك معنا وتمنياتنا لك بإنترنت ممتع! ${emojiGlobe}`
   );
 
   return (
@@ -231,31 +239,33 @@ export default function SubscriberDetail() {
           </div>
 
           {/* Data Usage Section */}
-          <div style={{ marginTop: 20, background: '#111', padding: 15, borderRadius: 15, border: '1px solid #222' }}>
-            <h4 style={{ color: '#d4af37', marginTop: 0, marginBottom: 12, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <i className="fas fa-chart-pie" /> استهلاك البيانات (Data Usage)
-            </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, textAlign: 'center' }}>
-              <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
-                <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>إجمالي الاستهلاك</span>
-                <span style={{ color: '#fff', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  {formatBytes((sub.total_bytes_in || 0) + (sub.total_bytes_out || 0))}
-                </span>
-              </div>
-              <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
-                <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>تحميل (Download)</span>
-                <span style={{ color: '#22c55e', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  {formatBytes(sub.total_bytes_out || 0)}
-                </span>
-              </div>
-              <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
-                <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>رفع (Upload)</span>
-                <span style={{ color: '#3b82f6', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  {formatBytes(sub.total_bytes_in || 0)}
-                </span>
+          {sub.is_run_net !== 1 && (
+            <div style={{ marginTop: 20, background: '#111', padding: 15, borderRadius: 15, border: '1px solid #222' }}>
+              <h4 style={{ color: '#d4af37', marginTop: 0, marginBottom: 12, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <i className="fas fa-chart-pie" /> استهلاك البيانات (Data Usage)
+              </h4>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, textAlign: 'center' }}>
+                <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
+                  <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>إجمالي الاستهلاك</span>
+                  <span style={{ color: '#fff', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    {formatBytes((sub.total_bytes_in || 0) + (sub.total_bytes_out || 0))}
+                  </span>
+                </div>
+                <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
+                  <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>تحميل (Download)</span>
+                  <span style={{ color: '#22c55e', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    {formatBytes(sub.total_bytes_out || 0)}
+                  </span>
+                </div>
+                <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
+                  <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>رفع (Upload)</span>
+                  <span style={{ color: '#3b82f6', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    {formatBytes(sub.total_bytes_in || 0)}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* National ID Photos Display */}
           {(sub.national_id_front || sub.national_id_back) && (

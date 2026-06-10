@@ -46,7 +46,7 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PremiumBackgroundBrush)
+            .liquidGlassBackground()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -99,19 +99,14 @@ fun LoginScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // Username Field
-                    OutlinedTextField(
+                    PremiumTextField(
                         value = username,
                         onValueChange = { username = it },
-                        label = { Text("اسم المستخدم") },
+                        label = "اسم المستخدم",
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Text,
                             imeAction = ImeAction.Next
-                        ),
-                        colors = TextFieldDefaults.outlinedTextFieldColors(
-                            focusedBorderColor = Gold,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f),
-                            focusedLabelColor = Gold
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -119,10 +114,10 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     // Password Field
-                    OutlinedTextField(
+                    PremiumTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("كلمة المرور") },
+                        label = "كلمة المرور",
                         singleLine = true,
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
@@ -138,11 +133,6 @@ fun LoginScreen(
                                 )
                             }
                         },
-                        colors = TextFieldDefaults.outlinedTextFieldColors(
-                            focusedBorderColor = Gold,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f),
-                            focusedLabelColor = Gold
-                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
