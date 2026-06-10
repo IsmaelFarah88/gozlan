@@ -43,7 +43,41 @@ export async function GET(request: Request) {
       [user.id, user.id]
     );
 
-    return NextResponse.json({ conversations: rows });
+    let conversations = rows;
+    if (conversations.length === 0 && ['subscriber', 'agent'].includes(user.role)) {
+      // Find admin to add as support participant
+      const admins = await query<Array<RowDataPacket>>(
+        `SELECT id FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1`
+      );
+      const adminId = admins.length > 0 ? admins[0].id : 1;
+
+      // Create a support conversation
+      const title = `الدعم الفني - ${user.full_name}`;
+      const result = await execute('INSERT INTO conversations (title) VALUES (?)', [title]);
+      const conversationId = result.insertId;
+
+      // Add participants
+      await execute('INSERT INTO conversation_participants (conversation_id, user_id) VALUES (?, ?)', [conversationId, user.id]);
+      if (user.id !== adminId) {
+        await execute('INSERT IGNORE INTO conversation_participants (conversation_id, user_id) VALUES (?, ?)', [conversationId, adminId]);
+      }
+
+      // Query again
+      conversations = await query<Array<RowDataPacket>>(
+        `SELECT c.*,
+          (SELECT message FROM messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) as last_message,
+          (SELECT created_at FROM messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) as last_message_at,
+          (SELECT COUNT(*) FROM messages WHERE conversation_id = c.id AND sender_id != ? AND is_read = FALSE) as unread_count
+         FROM conversations c
+         WHERE c.id IN (
+           SELECT conversation_id FROM conversation_participants WHERE user_id = ?
+         )
+         ORDER BY last_message_at DESC`,
+        [user.id, user.id]
+      );
+    }
+
+    return NextResponse.json({ conversations });
   } catch (error) {
     console.error('Conversations error:', error);
     return NextResponse.json({ error: 'خطأ في الخادم' }, { status: 500 });

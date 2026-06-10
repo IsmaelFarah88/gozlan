@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "net.ghazlan.app-debug-46:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "net.ghazlan.app-main-48:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "net.ghazlan.app-debug-46:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "net.ghazlan.app-main-48:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "net.ghazlan.app-debug-46:/drawable_ic_launcher_background.xml.flat",
+        "source": "net.ghazlan.app-main-48:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "net.ghazlan.app-debug-46:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "net.ghazlan.app-main-48:/mipmap-anydpi-v26/ic_launcher.xml"
+    }
+]

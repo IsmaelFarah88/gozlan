@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">غزلان نت</string>
+    <style name="Theme.GhazlanNet" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#030712</item>
+        <item name="android:windowBackground">#030712</item>
+        <item name="android:navigationBarColor">#030712</item>
+    </style>
+</resources>

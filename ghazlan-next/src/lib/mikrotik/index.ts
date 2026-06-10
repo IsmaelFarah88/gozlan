@@ -27,6 +27,7 @@ export interface OnlineUser {
   bytes_in: number;
   bytes_out: number;
   service: string;
+  '.id'?: string;
 }
 
 export interface PppSecret {
@@ -257,7 +258,7 @@ export async function getActivePpp(serverId: number): Promise<OnlineUser[]> {
     const config = await getServerConfig(serverId);
     if (!config) return [];
     return await withConnection(config, async (api) => {
-      const sessions = await api.menu('/ppp/active').print();
+      const sessions = await api.menu('/ppp/active').select(['.id', 'name', 'address', 'uptime', 'bytes-in', 'bytes-out']).print();
       if (!Array.isArray(sessions)) return [];
       return sessions.map((u: any) => ({
         ...u,
@@ -370,7 +371,7 @@ export async function getActiveHotspot(serverId: number): Promise<OnlineUser[]> 
     const config = await getServerConfig(serverId);
     if (!config) return [];
     return await withConnection(config, async (api) => {
-      const sessions = await api.menu('/ip/hotspot/active').print();
+      const sessions = await api.menu('/ip/hotspot/active').select(['.id', 'user', 'address', 'uptime', 'bytes-in', 'bytes-out']).print();
       if (!Array.isArray(sessions)) return [];
       return sessions.map((u: any) => ({
         name: fixMojibake(u.user || u['user'] || ''),
@@ -446,7 +447,7 @@ export async function getOnlineUsers(serverId?: number): Promise<OnlineUser[]> {
       const users: OnlineUser[] = [];
 
       try {
-        const pppoe = await api.menu('/ppp/active').print();
+        const pppoe = await api.menu('/ppp/active').select(['.id', 'name', 'address', 'uptime', 'bytes-in', 'bytes-out']).print();
         if (Array.isArray(pppoe)) {
           for (const raw of pppoe) {
             const u = { ...raw, name: fixMojibake(raw.name || raw['name'] || '') };
@@ -463,7 +464,7 @@ export async function getOnlineUsers(serverId?: number): Promise<OnlineUser[]> {
       } catch {}
 
       try {
-        const hotspot = await api.menu('/ip/hotspot/active').print();
+        const hotspot = await api.menu('/ip/hotspot/active').select(['.id', 'user', 'address', 'uptime', 'bytes-in', 'bytes-out']).print();
         if (Array.isArray(hotspot)) {
           for (const raw of hotspot) {
             const u = { ...raw, user: fixMojibake(raw.user || raw['user'] || '') };

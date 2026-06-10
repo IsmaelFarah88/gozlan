@@ -22,6 +22,8 @@ interface Subscriber {
   is_run_net?: number;
   national_id_front?: string;
   national_id_back?: string;
+  total_bytes_in?: number;
+  total_bytes_out?: number;
 }
 
 interface Bill {
@@ -34,6 +36,16 @@ interface Bill {
   payer_name: string;
   notes: string;
 }
+
+const formatBytes = (bytes?: number) => {
+  if (bytes === undefined || bytes === null || isNaN(bytes)) return '0 بايت';
+  const b = Number(bytes);
+  if (b === 0) return '0 جيجابايت';
+  const k = 1024;
+  const sizes = ['بايت', 'كيلوبايت', 'ميجابايت', 'جيجابايت', 'تيرابايت'];
+  const i = Math.floor(Math.log(b) / Math.log(k));
+  return parseFloat((b / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
 
 export default function SubscriberDetail() {
   const params = useParams();
@@ -216,6 +228,33 @@ export default function SubscriberDetail() {
                 <span style={{ color: '#fff', fontWeight: 700 }}>{value}</span>
               </div>
             ))}
+          </div>
+
+          {/* Data Usage Section */}
+          <div style={{ marginTop: 20, background: '#111', padding: 15, borderRadius: 15, border: '1px solid #222' }}>
+            <h4 style={{ color: '#d4af37', marginTop: 0, marginBottom: 12, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <i className="fas fa-chart-pie" /> استهلاك البيانات (Data Usage)
+            </h4>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, textAlign: 'center' }}>
+              <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
+                <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>إجمالي الاستهلاك</span>
+                <span style={{ color: '#fff', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {formatBytes((sub.total_bytes_in || 0) + (sub.total_bytes_out || 0))}
+                </span>
+              </div>
+              <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
+                <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>تحميل (Download)</span>
+                <span style={{ color: '#22c55e', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {formatBytes(sub.total_bytes_out || 0)}
+                </span>
+              </div>
+              <div style={{ background: '#0a0a0a', padding: 10, borderRadius: 10, border: '1px solid #222' }}>
+                <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>رفع (Upload)</span>
+                <span style={{ color: '#3b82f6', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {formatBytes(sub.total_bytes_in || 0)}
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* National ID Photos Display */}

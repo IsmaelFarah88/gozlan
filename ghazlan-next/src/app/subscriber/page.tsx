@@ -15,7 +15,19 @@ interface SubscriberData {
   status: string;
   remaining_debt: number;
   wallet_balance?: number;
+  total_bytes_in?: number;
+  total_bytes_out?: number;
 }
+
+const formatBytes = (bytes?: number) => {
+  if (bytes === undefined || bytes === null || isNaN(bytes)) return '0 بايت';
+  const b = Number(bytes);
+  if (b === 0) return '0 جيجابايت';
+  const k = 1024;
+  const sizes = ['بايت', 'كيلوبايت', 'ميجابايت', 'جيجابايت', 'تيرابايت'];
+  const i = Math.floor(Math.log(b) / Math.log(k));
+  return parseFloat((b / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
 
 export default function SubscriberDashboard() {
   const [subData, setSubData] = useState<SubscriberData | null>(null);
@@ -322,6 +334,40 @@ export default function SubscriberDashboard() {
               borderRadius: 10,
               transition: 'width 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
             }} />
+          </div>
+        </div>
+
+        {/* Data Usage Section */}
+        <div style={{
+          background: 'rgba(255, 255, 255, 0.02)',
+          border: '1px solid rgba(255, 255, 255, 0.05)',
+          borderRadius: 16,
+          padding: '18px 20px',
+          marginBottom: 25
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <span style={{ fontSize: 18 }}>📊</span>
+            <span style={{ color: '#d4af37', fontWeight: 900, fontSize: 14 }}>إحصائيات استهلاك البيانات وحجم الحركة (Data Usage)</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, textAlign: 'center' }}>
+            <div style={{ background: 'rgba(0,0,0,0.3)', padding: 12, borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
+              <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>إجمالي البيانات المستهلكة</span>
+              <span style={{ color: '#fff', fontSize: 15, fontWeight: 900, whiteSpace: 'nowrap' }}>
+                {formatBytes((subData.total_bytes_in || 0) + (subData.total_bytes_out || 0))}
+              </span>
+            </div>
+            <div style={{ background: 'rgba(0,0,0,0.3)', padding: 12, borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
+              <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>حجم التحميل (Download)</span>
+              <span style={{ color: '#22c55e', fontSize: 15, fontWeight: 900, whiteSpace: 'nowrap' }}>
+                {formatBytes(subData.total_bytes_out || 0)}
+              </span>
+            </div>
+            <div style={{ background: 'rgba(0,0,0,0.3)', padding: 12, borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
+              <span style={{ fontSize: 11, color: '#888', display: 'block', marginBottom: 4 }}>حجم الرفع (Upload)</span>
+              <span style={{ color: '#38bdf8', fontSize: 15, fontWeight: 900, whiteSpace: 'nowrap' }}>
+                {formatBytes(subData.total_bytes_in || 0)}
+              </span>
+            </div>
           </div>
         </div>
 
