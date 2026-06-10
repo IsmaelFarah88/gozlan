@@ -73,16 +73,23 @@ const defaultLandingSettings = {
 };
 
 async function seed() {
+  const dbName = process.env.DB_NAME || 'ghazlan_net';
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST || 'localhost',
+    port: process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : 3306,
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASS || '',
+    ssl: process.env.DB_SSL === 'true' || process.env.DB_SSL === 'required' ? { rejectUnauthorized: false } : undefined,
     multipleStatements: true,
   });
 
   // Create database
-  await conn.query(`CREATE DATABASE IF NOT EXISTS ghazlan_net CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
-  await conn.query(`USE ghazlan_net`);
+  try {
+    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  } catch (e) {
+    console.log(`⚠️ Warning: Could not create database (may lack permissions or already exists): ${e.message}`);
+  }
+  await conn.query(`USE \`${dbName}\``);
 
   // Drop existing tables with foreign key checks disabled
   await conn.query('SET FOREIGN_KEY_CHECKS = 0');
