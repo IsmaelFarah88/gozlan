@@ -529,7 +529,7 @@ export default function AdminWallets() {
                   fontWeight: 900, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6
                 }}
               >
-                <i className="fas fa-file-pdf" /> Ø·Ø¨Ø§Ø¹Ø© Ø£Ùˆ Ø­ÙØ¸ PDF
+                <i className="fas fa-file-pdf" /> طباعة أو حفظ PDF
               </button>
             </div>
 
@@ -539,8 +539,8 @@ export default function AdminWallets() {
               {/* Header inside printing sheet */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '3px double #000', paddingBottom: 15, marginBottom: 20 }}>
                 <div>
-                  <h2 style={{ margin: 0, color: '#000', fontSize: 22, fontWeight: 900 }}>Ø´Ø¨ÙƒØ© ØºØ²Ù„Ø§Ù† Ù†Øª</h2>
-                  <span style={{ fontSize: 12, color: '#555' }}>Ø®Ø¯Ù…Ø§Øª Ø§Ù„Ø§ØªØµØ§Ù„Ø§Øª ÙˆØ§Ù„Ø§Ù†ØªØ±Ù†Øª Ø§Ù„Ù„Ø§Ø³Ù„ÙƒÙŠ</span>
+                  <h2 style={{ margin: 0, color: '#000', fontSize: 22, fontWeight: 900 }}>شبكة غزلان نت</h2>
+                  <span style={{ fontSize: 12, color: '#555' }}>خدمات الاتصالات والانترنت اللاسلكي</span>
                 </div>
                 <div style={{ textAlign: 'left' }}>
                   <h3 style={{ margin: 0, color: '#000', fontSize: 16, fontWeight: 700 }}>ÙƒØ´Ù Ø­Ø³Ø§Ø¨ Ù…ØµØ±ÙÙŠ Ø±Ø³Ù…ÙŠ</h3>
