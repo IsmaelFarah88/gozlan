@@ -506,17 +506,17 @@ export default function AdminWallets() {
 
             {/* Selector on top of modal */}
             <div style={{ padding: '15px 20px', background: '#1a1a1a', borderBottom: '1px solid #222222', display: 'flex', gap: 10, alignItems: 'center' }} className="no-print">
-              <span style={{ color: '#fff', fontSize: 13, minWidth: 100 }}>ÙƒØ´Ù Ø­Ø³Ø§Ø¨ Ù„Ù€:</span>
+              <span style={{ color: '#fff', fontSize: 13, minWidth: 100 }}>كشف حساب لـ:</span>
               <select
                 className="input-field"
                 value={statementUserId || ''}
                 onChange={e => setStatementUserId(e.target.value ? parseInt(e.target.value) : null)}
                 style={{ maxWidth: 350, margin: 0 }}
               >
-                <option value="">-- ÙƒØ´Ù Ø§Ù„ØµÙ†Ø¯ÙˆÙ‚ Ø§Ù„Ø¹Ø§Ù… (ÙƒÙ„ Ø§Ù„Ø¹Ù…Ù„ÙŠØ§Øª) --</option>
+                <option value="">-- كشف الصندوق العام (كل العمليات) --</option>
                 {users.map(u => (
                   <option key={u.id} value={u.id}>
-                    {u.full_name} ({u.role === 'employee' ? 'Ù…ÙˆØ¸Ù' : u.role === 'agent' ? 'ÙˆÙƒÙŠÙ„' : u.role === 'admin' ? 'Ù…Ø¯ÙŠØ±' : 'Ù…Ø´ØªØ±Ùƒ'})
+                    {u.full_name} ({u.role === 'employee' ? 'موظف' : u.role === 'agent' ? 'وكيل' : u.role === 'admin' ? 'مدير' : 'مشترك'})
                   </option>
                 ))}
               </select>

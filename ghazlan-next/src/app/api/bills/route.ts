@@ -127,8 +127,8 @@ export async function PUT(request: Request) {
 
       const oldBill = billRows[0];
 
-      // Check if bill is changing from 'paid' to 'canceled'
-      if (status === 'canceled' && oldBill.status === 'paid') {
+      // Check if bill is changing from 'paid' to 'cancelled'
+      if (status === 'cancelled' && oldBill.status === 'paid') {
         const refundAmount = Number(oldBill.amount_paid || 0);
         const payerId = oldBill.paid_by;
 
