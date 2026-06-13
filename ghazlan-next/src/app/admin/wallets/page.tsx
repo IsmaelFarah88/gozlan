@@ -570,11 +570,11 @@ export default function AdminWallets() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, border: '1px solid #ccc' }}>
                 <thead>
                   <tr style={{ background: '#e5e7eb', borderBottom: '2px solid #000' }}>
-                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'right' }}>Ø§Ù„ØªØ§Ø±ÙŠØ®</th>
-                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'right' }}>Ù†ÙˆØ¹ Ø§Ù„Ø­Ø±ÙƒØ©</th>
-                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'right' }}>Ø§Ù„Ø¨ÙŠØ§Ù† ÙˆØ§Ù„ØªÙØ§ØµÙŠÙ„</th>
-                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'right' }}>Ø§Ù„Ø·Ø±ÙŠÙ‚Ø©</th>
-                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'left' }}>Ø§Ù„Ù…Ø¨Ù„Øº</th>
+                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'right' }}>التاريخ</th>
+                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'right' }}>نوع الحركة</th>
+                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'right' }}>البيان والتفاصيل</th>
+                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'right' }}>الطريقة</th>
+                    <th style={{ border: '1px solid #ccc', padding: 8, textAlign: 'left' }}>المبلغ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -582,11 +582,11 @@ export default function AdminWallets() {
                     <tr key={tx.id} style={{ borderBottom: '1px solid #eee' }}>
                       <td style={{ border: '1px solid #ccc', padding: 8 }}>{new Date(tx.created_at).toLocaleDateString('ar-SA')}</td>
                       <td style={{ border: '1px solid #ccc', padding: 8, color: tx.type === 'credit' ? '#16a34a' : '#dc2626', fontWeight: 700 }}>
-                        {tx.type === 'credit' ? 'Ø¥ÙŠØ¯Ø§Ø¹ Ø±ØµÙŠØ¯' : 'Ø®ØµÙ… / Ø³Ø­Ø¨'}
+                        {tx.type === 'credit' ? 'إيداع رصيد' : 'خصم / سحب'}
                       </td>
                       <td style={{ border: '1px solid #ccc', padding: 8 }}>{tx.description}</td>
                       <td style={{ border: '1px solid #ccc', padding: 8 }}>
-                        {tx.payment_method === 'cash' ? 'Ù†Ù‚Ø¯ÙŠ (ÙƒØ§Ø´)' : tx.payment_method === 'bank_transfer' ? 'Ø­ÙˆØ§Ù„Ø© Ø¨Ù†ÙƒÙŠØ©' : 'Ø°Ù…Ù… / Ø¯ÙŠÙ†'}
+                        {tx.payment_method === 'cash' ? 'نقدي (كاش)' : tx.payment_method === 'bank_transfer' ? 'حوالة بنكية' : 'ذمم / دين'}
                       </td>
                       <td style={{ border: '1px solid #ccc', padding: 8, textAlign: 'left', fontWeight: 700, color: tx.type === 'credit' ? '#16a34a' : '#dc2626' }}>
                         {tx.type === 'credit' ? '+' : '-'}{tx.amount.toLocaleString('ar-SA')}
@@ -596,7 +596,7 @@ export default function AdminWallets() {
                   {filteredTransactions.length === 0 && (
                     <tr>
                       <td colSpan={5} style={{ border: '1px solid #ccc', padding: 20, textAlign: 'center', color: '#777' }}>
-                        Ù„Ø§ ØªÙˆØ¬Ø¯ Ù…Ø¹Ø§Ù…Ù„Ø§Øª Ù…Ø³Ø¬Ù„Ø© ÙÙŠ Ù‡Ø°Ø§ Ø§Ù„Ø­Ø³Ø§Ø¨.
+                        لا توجد معاملات مسجلة في هذا الحساب.
                       </td>
                     </tr>
                   )}
@@ -605,8 +605,8 @@ export default function AdminWallets() {
 
               {/* Signature section */}
               <div style={{ marginTop: 40, display: 'flex', justifyContent: 'space-between', fontSize: 12, borderTop: '1px dashed #aaa', paddingTop: 20 }}>
-                <div>ØªÙˆÙ‚ÙŠØ¹ Ø£Ù…ÙŠÙ† Ø§Ù„ØµÙ†Ø¯ÙˆÙ‚ Ø§Ù„Ù…Ø§Ù„ÙŠ: __________________</div>
-                <div>ØªÙˆÙ‚ÙŠØ¹ ÙˆØ®ØªÙ… Ø§Ù„Ø¥Ø¯Ø§Ø±Ø© Ø§Ù„Ø¹Ø§Ù…Ø©: __________________</div>
+                <div>توقيع أمين الصندوق المالي: __________________</div>
+                <div>توقيع وختم الإدارة العامة: __________________</div>
               </div>
             </div>
 
