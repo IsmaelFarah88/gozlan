@@ -562,7 +562,7 @@ export default function AdminWallets() {
                 </div>
               ) : (
                 <div style={{ padding: 12, background: '#f3f4f6', borderRadius: 10, marginBottom: 20, fontSize: 13 }}>
-                  <strong>ØµÙ†Ø¯ÙˆÙ‚ Ø§Ù„Ø¨Ù†Ùƒ Ø§Ù„Ø¹Ø§Ù…:</strong> ØªÙ‚Ø±ÙŠØ± ÙŠØ¹Ø±Ø¶ Ø­Ø±ÙƒØ© Ø§Ù„Ù…Ø¹Ø§Ù…Ù„Ø§Øª Ø§Ù„Ù…Ø§Ù„ÙŠØ© Ø§Ù„Ù…ØªØ¨Ø§Ø¯Ù„Ø© Ù„ÙƒØ§ÙØ© Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª.
+                  <strong>صندوق البنك العام:</strong> تقرير يعرض حركة المعاملات المالية المتبادلة لكافة الحسابات.
                 </div>
               )}
 
