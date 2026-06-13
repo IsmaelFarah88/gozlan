@@ -543,8 +543,8 @@ export default function AdminWallets() {
                   <span style={{ fontSize: 12, color: '#555' }}>خدمات الاتصالات والانترنت اللاسلكي</span>
                 </div>
                 <div style={{ textAlign: 'left' }}>
-                  <h3 style={{ margin: 0, color: '#000', fontSize: 16, fontWeight: 700 }}>ÙƒØ´Ù Ø­Ø³Ø§Ø¨ Ù…ØµØ±ÙÙŠ Ø±Ø³Ù…ÙŠ</h3>
-                  <span style={{ fontSize: 11, color: '#555' }}>ØªØ§Ø±ÙŠØ® Ø§Ù„Ø§Ø³ØªØ®Ø±Ø§Ø¬: {new Date().toLocaleDateString('ar-SA')}</span>
+                  <h3 style={{ margin: 0, color: '#000', fontSize: 16, fontWeight: 700 }}>كشف حساب مصرفي رسمي</h3>
+                  <span style={{ fontSize: 11, color: '#555' }}>تاريخ الاستخراج: {new Date().toLocaleDateString('ar-SA')}</span>
                 </div>
               </div>
 
