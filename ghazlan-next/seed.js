@@ -79,6 +79,7 @@ async function seed() {
     port: process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : 3306,
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASS || '',
+    database: dbName,
     ssl: process.env.DB_SSL === 'true' || process.env.DB_SSL === 'required' ? { rejectUnauthorized: false } : undefined,
     multipleStatements: true,
   });

@@ -107,24 +107,106 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'معرف الفاتورة مطلوب' }, { status: 400 });
     }
 
-    // Verify bill exists
-    const billRows = await query<Array<any>>(
-      'SELECT * FROM bills WHERE id = ?',
-      [id]
-    );
-    if (billRows.length === 0) {
-      return NextResponse.json({ error: 'الفاتورة غير موجودة' }, { status: 404 });
+    const { getPool } = await import('@/lib/db');
+    const pool = getPool();
+    const conn = await pool.getConnection();
+
+    try {
+      await conn.beginTransaction();
+
+      // Verify bill exists
+      const [billRows] = await conn.execute<RowDataPacket[]>(
+        'SELECT * FROM bills WHERE id = ? FOR UPDATE',
+        [id]
+      );
+      if (billRows.length === 0) {
+        await conn.rollback();
+        conn.release();
+        return NextResponse.json({ error: 'الفاتورة غير موجودة' }, { status: 404 });
+      }
+
+      const oldBill = billRows[0];
+
+      // Check if bill is changing from 'paid' to 'canceled'
+      if (status === 'canceled' && oldBill.status === 'paid') {
+        const refundAmount = Number(oldBill.amount_paid || 0);
+        const payerId = oldBill.paid_by;
+
+        if (refundAmount > 0 && payerId) {
+          // 1. Refund the Payer's wallet balance
+          const [payerRows] = await conn.execute<RowDataPacket[]>(
+            'SELECT wallet_balance, full_name FROM users WHERE id = ? FOR UPDATE',
+            [payerId]
+          );
+          if (payerRows.length > 0) {
+            const currentPayerBal = Number(payerRows[0].wallet_balance || 0);
+            const newPayerBal = currentPayerBal + refundAmount;
+            
+            await conn.execute(
+              'UPDATE users SET wallet_balance = ? WHERE id = ?',
+              [newPayerBal, payerId]
+            );
+
+            // Fetch subscriber name
+            let subName = 'المشترك';
+            const [subRows] = await conn.execute<RowDataPacket[]>(
+              'SELECT fullname FROM subscribers WHERE id = ?',
+              [oldBill.subscriber_id]
+            );
+            if (subRows.length > 0) {
+              subName = subRows[0].fullname;
+            }
+
+            await conn.execute(
+              `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
+               VALUES (?, 'credit', ?, ?, ?, ?, 'refund', ?)`,
+              [payerId, refundAmount, currentPayerBal, newPayerBal, `استرداد قيمة الفاتورة الملغاة رقم ${id} للمشترك ${subName}`, user.id]
+            );
+          }
+
+          // 2. Deduct from Admin's wallet balance (if payer is not admin, or if cash was received)
+          const [adminRows] = await conn.execute<RowDataPacket[]>(
+            'SELECT id, wallet_balance FROM users WHERE role = ? LIMIT 1 FOR UPDATE',
+            ['admin']
+          );
+          if (adminRows.length > 0) {
+            const adminId = adminRows[0].id;
+            if (adminId !== payerId || oldBill.paid_from === 'cash') {
+              const currentAdminBal = Number(adminRows[0].wallet_balance || 0);
+              const newAdminBal = currentAdminBal - refundAmount;
+
+              await conn.execute(
+                'UPDATE users SET wallet_balance = ? WHERE id = ?',
+                [newAdminBal, adminId]
+              );
+
+              await conn.execute(
+                `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
+                 VALUES (?, 'debit', ?, ?, ?, ?, 'refund', ?)`,
+                [adminId, refundAmount, currentAdminBal, newAdminBal, `خصم استرداد قيمة الفاتورة الملغاة رقم ${id}`, user.id]
+              );
+            }
+          }
+        }
+      }
+
+      // Update the bill
+      await conn.execute(
+        `UPDATE bills 
+         SET amount = ?, amount_paid = ?, status = ?, paid_from = ?, notes = ?
+         WHERE id = ?`,
+        [amount, amount_paid, status, paid_from, notes, id]
+      );
+
+      await conn.commit();
+      conn.release();
+
+      return NextResponse.json({ success: true, message: 'تم تحديث الفاتورة بنجاح واسترداد المبلغ' });
+    } catch (err: any) {
+      await conn.rollback();
+      conn.release();
+      throw err;
     }
-
-    // Update the bill
-    await execute(
-      `UPDATE bills 
-       SET amount = ?, amount_paid = ?, status = ?, paid_from = ?, notes = ?
-       WHERE id = ?`,
-      [amount, amount_paid, status, paid_from, notes, id]
-    );
-
-    return NextResponse.json({ success: true, message: 'تم تحديث الفاتورة بنجاح' });
   } catch (error: any) {
     console.error('Update bill error:', error);
     return NextResponse.json({ error: 'خطأ في الخادم: ' + error.message }, { status: 500 });

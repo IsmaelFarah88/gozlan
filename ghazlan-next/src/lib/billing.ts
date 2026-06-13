@@ -95,6 +95,30 @@ export async function processPayment(data: {
       );
     }
 
+    // Credit then Debit the subscriber's wallet for transaction documentation
+    if (payment > 0 && sub.user_id) {
+      // 1. Credit (deposit)
+      const [subUserRow] = await conn.execute<RowDataPacket[]>('SELECT wallet_balance FROM users WHERE id = ?', [sub.user_id]);
+      const subBalanceBefore = Number(subUserRow[0]?.wallet_balance || 0);
+      const subBalanceAfterCredit = subBalanceBefore + payment;
+      
+      await conn.execute('UPDATE users SET wallet_balance = ? WHERE id = ?', [subBalanceAfterCredit, sub.user_id]);
+      await conn.execute(
+        `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
+         VALUES (?, 'credit', ?, ?, ?, ?, 'wallet_deposit', ?)`,
+        [sub.user_id, payment, subBalanceBefore, subBalanceAfterCredit, `شحن المحفظة لتجديد الاشتراك بواسطة ${data.paidByName}`, data.paidBy]
+      );
+
+      // 2. Debit (payment)
+      const subBalanceAfterDebit = subBalanceAfterCredit - payment;
+      await conn.execute('UPDATE users SET wallet_balance = ? WHERE id = ?', [subBalanceAfterDebit, sub.user_id]);
+      await conn.execute(
+        `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
+         VALUES (?, 'debit', ?, ?, ?, ?, 'bill_payment', ?)`,
+        [sub.user_id, payment, subBalanceAfterCredit, subBalanceAfterDebit, `تجديد اشتراك الباقة: ${sub.plan_name || 'اشتراك'}`, data.paidBy]
+      );
+    }
+
     // Transfer paid amount to the Admin's wallet balance
     if (payment > 0 && data.payFrom !== 'debt') {
       const [adminRows] = await conn.execute<RowDataPacket[]>('SELECT id, wallet_balance FROM users WHERE role = ? LIMIT 1', ['admin']);

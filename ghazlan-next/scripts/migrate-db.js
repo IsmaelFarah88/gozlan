@@ -16,7 +16,9 @@ try {
         let val = parts.slice(1).join('=').trim();
         if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
         if (val.startsWith("'") && val.endsWith("'")) val = val.slice(1, -1);
-        process.env[key] = val;
+        if (process.env[key] === undefined) {
+          process.env[key] = val;
+        }
       }
     });
     console.log('✅ Loaded environment variables from .env.local');
@@ -184,10 +186,10 @@ async function migrate() {
 
     // 1. Check and create tables
     for (const [tableName, createSql] of Object.entries(tablesSchema)) {
-      const [rows] = await connection.execute(`SHOW TABLES LIKE ?`, [tableName]);
+      const [rows] = await connection.query(`SHOW TABLES LIKE ?`, [tableName]);
       if (rows.length === 0) {
         console.log(`➕ Table "${tableName}" is missing. Creating it...`);
-        await connection.execute(createSql);
+        await connection.query(createSql);
         console.log(`✔️ Created Table "${tableName}" successfully.`);
       } else {
         console.log(`✔️ Table "${tableName}" already exists.`);
@@ -197,14 +199,14 @@ async function migrate() {
     // 2. Check and add columns
     for (const col of columnsToVerify) {
       // First verify if the table exists (in case it wasn't defined in tablesSchema but is in database.sql)
-      const [tableCheck] = await connection.execute(`SHOW TABLES LIKE ?`, [col.table]);
+      const [tableCheck] = await connection.query(`SHOW TABLES LIKE ?`, [col.table]);
       if (tableCheck.length === 0) {
         console.warn(`⚠️ Table "${col.table}" does not exist, skipping column "${col.column}".`);
         continue;
       }
 
       // Check if column exists
-      const [colCheck] = await connection.execute(
+      const [colCheck] = await connection.query(
         `SHOW COLUMNS FROM \`${col.table}\` LIKE ?`,
         [col.column]
       );
@@ -212,7 +214,7 @@ async function migrate() {
       if (colCheck.length === 0) {
         console.log(`➕ Adding column "${col.column}" to table "${col.table}"...`);
         try {
-          await connection.execute(
+          await connection.query(
             `ALTER TABLE \`${col.table}\` ADD COLUMN \`${col.column}\` ${col.definition}`
           );
           console.log(`✔️ Column "${col.column}" added to "${col.table}" successfully.`);

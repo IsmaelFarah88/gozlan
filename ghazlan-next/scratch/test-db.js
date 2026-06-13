@@ -10,10 +10,14 @@ async function testConnection() {
     ssl: { rejectUnauthorized: false }
   };
   
-  console.log('Connecting to Aiven MySQL...');
+  console.log('Connecting to Aiven MySQL (defaultdb)...');
   try {
     const conn = await mysql.createConnection(config);
     console.log('✅ Connection successful!');
+    
+    console.log('Switching database to ghazlan_net...');
+    await conn.query('USE ghazlan_net');
+    console.log('✅ Switched to ghazlan_net successfully!');
     
     const [rows] = await conn.query('SHOW TABLES');
     console.log('Existing tables count:', rows.length);
