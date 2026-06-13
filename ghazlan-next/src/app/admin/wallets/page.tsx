@@ -551,13 +551,13 @@ export default function AdminWallets() {
               {/* User details */}
               {selectedStatementUser ? (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: 12, background: '#f3f4f6', borderRadius: 10, marginBottom: 20, fontSize: 13 }}>
-                  <div><strong>Ø§Ù„Ø§Ø³Ù… Ø§Ù„ÙƒØ§Ù…Ù„:</strong> {selectedStatementUser.full_name}</div>
-                  <div><strong>Ø§Ù„Ø­Ø³Ø§Ø¨ / Ø§Ù„ÙŠÙˆØ²Ø±:</strong> @{selectedStatementUser.username}</div>
-                  <div><strong>Ø§Ù„ØµÙØ© Ø¨Ø§Ù„ÙØ¦Ø©:</strong> {selectedStatementUser.role === 'agent' ? 'ÙˆÙƒÙŠÙ„ Ø´Ø¨ÙƒØ©' : selectedStatementUser.role === 'employee' ? 'Ù…ÙˆØ¸Ù Ù…Ø§Ù„ÙŠ' : 'Ù…Ø´ØªØ±Ùƒ Ø±Ø¦ÙŠØ³ÙŠ'}</div>
-                  <div><strong>Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„:</strong> {selectedStatementUser.phone || 'â€”'}</div>
-                  <div><strong>Ø§Ù„Ø±ØµÙŠØ¯ Ø§Ù„Ù…ØªØ§Ø­ Ø§Ù„Ø­Ø§Ù„ÙŠ:</strong> <span style={{ fontWeight: 800 }}>{selectedStatementUser.wallet_balance.toLocaleString('ar-SA')} Ù„.Ø³</span></div>
+                  <div><strong>الاسم الكامل:</strong> {selectedStatementUser.full_name}</div>
+                  <div><strong>الحساب / اليوزر:</strong> @{selectedStatementUser.username}</div>
+                  <div><strong>الصفة بالفئة:</strong> {selectedStatementUser.role === 'agent' ? 'وكيل شبكة' : selectedStatementUser.role === 'employee' ? 'موظف مالي' : 'مشترك رئيسي'}</div>
+                  <div><strong>رقم الجوال:</strong> {selectedStatementUser.phone || '—'}</div>
+                  <div><strong>الرصيد المتاح الحالي:</strong> <span style={{ fontWeight: 800 }}>{selectedStatementUser.wallet_balance.toLocaleString('ar-SA')} ل.س</span></div>
                   {selectedStatementUser.role === 'agent' && (
-                    <div><strong>Ø­Ø¯ Ø§Ù„Ø³Ø­Ø¨ Ø§Ù„Ø¢Ø¬Ù„ (Ø§Ù„Ø§Ø¦ØªÙ…Ø§Ù†):</strong> {Number(selectedStatementUser.credit_limit || 0).toLocaleString('ar-SA')} Ù„.Ø³</div>
+                    <div><strong>حد السحب الآجل (الائتمان):</strong> {Number(selectedStatementUser.credit_limit || 0).toLocaleString('ar-SA')} ل.س</div>
                   )}
                 </div>
               ) : (
