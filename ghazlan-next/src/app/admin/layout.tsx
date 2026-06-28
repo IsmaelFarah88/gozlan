@@ -21,7 +21,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         return res.json();
       })
       .then((data) => {
-        if (data.user.role !== 'admin') {
+        if (data.user.role !== 'admin' && data.user.role !== 'employee') {
           window.location.href = '/login';
           return;
         }

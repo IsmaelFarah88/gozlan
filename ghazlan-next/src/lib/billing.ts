@@ -43,7 +43,7 @@ export async function processPayment(data: {
   amount: number;
   paidBy: number;
   paidByName: string;
-  payFrom: 'wallet' | 'cash' | 'debt';
+  payFrom: 'wallet' | 'cash' | 'debt' | 'subscriber_wallet';
   notes?: string;
 }): Promise<{
   success: boolean;
@@ -57,9 +57,9 @@ export async function processPayment(data: {
     await execute('ALTER TABLE wallet_transactions ADD COLUMN created_by INT DEFAULT NULL AFTER reference_id');
   } catch { /* column already exists */ }
 
-  // Ensure paid_from column supports 'debt'
+  // Ensure paid_from column supports 'debt' and 'subscriber_wallet'
   try {
-    await execute("ALTER TABLE bills MODIFY COLUMN paid_from ENUM('wallet', 'cash', 'debt') DEFAULT 'wallet'");
+    await execute("ALTER TABLE bills MODIFY COLUMN paid_from ENUM('wallet', 'cash', 'debt', 'subscriber_wallet') DEFAULT 'wallet'");
   } catch { /* column already updated */ }
 
   const conn = await (await import('@/lib/db')).getPool().getConnection();
@@ -95,8 +95,29 @@ export async function processPayment(data: {
       );
     }
 
-    // Credit then Debit the subscriber's wallet for transaction documentation
-    if (payment > 0 && sub.user_id) {
+    // If subscriber_wallet payment, deduct from subscriber's own wallet
+    if (data.payFrom === 'subscriber_wallet') {
+      if (!sub.user_id) {
+        await conn.rollback();
+        return { success: false, error: 'المشترك لا يملك حساب مستخدم مرتبط بالمحفظة' };
+      }
+      const [subUserRow] = await conn.execute<RowDataPacket[]>('SELECT wallet_balance FROM users WHERE id = ?', [sub.user_id]);
+      const balance = Number(subUserRow[0]?.wallet_balance || 0);
+      if (balance < payment) {
+        await conn.rollback();
+        return { success: false, error: 'رصيد محفظة المشترك غير كافٍ' };
+      }
+      const newBalance = balance - payment;
+      await conn.execute('UPDATE users SET wallet_balance = ? WHERE id = ?', [newBalance, sub.user_id]);
+      await conn.execute(
+        `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
+         VALUES (?, 'debit', ?, ?, ?, ?, 'bill_payment', ?)`,
+        [sub.user_id, payment, balance, newBalance, `تجديد اشتراك الباقة: ${sub.plan_name || 'اشتراك'} (من محفظة المشترك)`, data.paidBy]
+      );
+    }
+
+    // Credit then Debit the subscriber's wallet for transaction documentation (only if not paid from subscriber_wallet directly)
+    if (payment > 0 && sub.user_id && data.payFrom !== 'subscriber_wallet') {
       // 1. Credit (deposit)
       const [subUserRow] = await conn.execute<RowDataPacket[]>('SELECT wallet_balance FROM users WHERE id = ?', [sub.user_id]);
       const subBalanceBefore = Number(subUserRow[0]?.wallet_balance || 0);
@@ -106,7 +127,7 @@ export async function processPayment(data: {
       await conn.execute(
         `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
          VALUES (?, 'credit', ?, ?, ?, ?, 'wallet_deposit', ?)`,
-        [sub.user_id, payment, subBalanceBefore, subBalanceAfterCredit, `شحن المحفظة لتجديد الاشتراك بواسطة ${data.paidByName}`, data.paidBy]
+         [sub.user_id, payment, subBalanceBefore, subBalanceAfterCredit, `شحن المحفظة لتجديد الاشتراك بواسطة ${data.paidByName}`, data.paidBy]
       );
 
       // 2. Debit (payment)
@@ -124,15 +145,15 @@ export async function processPayment(data: {
       const [adminRows] = await conn.execute<RowDataPacket[]>('SELECT id, wallet_balance FROM users WHERE role = ? LIMIT 1', ['admin']);
       if (adminRows.length > 0) {
         const adminId = adminRows[0].id;
-        // Transfer only if payer is not admin itself, or if they paid in cash
-        if (adminId !== data.paidBy || data.payFrom === 'cash') {
+        // Transfer only if payer is not admin itself, or if they paid in cash, or if paid from subscriber_wallet
+        if (adminId !== data.paidBy || data.payFrom === 'cash' || data.payFrom === 'subscriber_wallet') {
           const adminBalanceBefore = Number(adminRows[0].wallet_balance || 0);
           const adminBalanceAfter = adminBalanceBefore + payment;
           await conn.execute('UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?', [payment, adminId]);
           await conn.execute(
             `INSERT INTO wallet_transactions (user_id, type, amount, balance_before, balance_after, description, reference_type, created_by)
              VALUES (?, 'credit', ?, ?, ?, ?, 'revenue_transfer', ?)`,
-            [adminId, payment, adminBalanceBefore, adminBalanceAfter, `إيرادات فواتير: دفع فاتورة ${sub.fullname} بواسطة ${data.paidByName}`, data.paidBy]
+            [adminId, payment, adminBalanceBefore, adminBalanceAfter, `إيرادات فواتير: دفع فاتورة ${sub.fullname} بواسطة ${data.paidByName} (${data.payFrom === 'subscriber_wallet' ? 'من محفظة المشترك' : 'رصيد'})`, data.paidBy]
           );
         }
       }

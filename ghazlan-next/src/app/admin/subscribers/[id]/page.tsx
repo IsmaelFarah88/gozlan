@@ -351,7 +351,7 @@ export default function SubscriberDetail() {
                           {b.status === 'paid' ? 'مدفوع' : 'معلق'}
                         </span>
                       </td>
-                      <td style={{ color: '#888', fontSize: 11 }}>{b.paid_from === 'wallet' ? 'محفظة' : b.paid_from === 'debt' ? 'دين' : 'نقداً'}</td>
+                      <td style={{ color: '#888', fontSize: 11 }}>{b.paid_from === 'wallet' ? 'محفظة' : b.paid_from === 'subscriber_wallet' ? 'محفظة المشترك' : b.paid_from === 'debt' ? 'دين' : 'نقداً'}</td>
                       <td style={{ color: '#888' }}>{b.payer_name || '—'}</td>
                       <td style={{ color: '#666', fontSize: 11 }}>
                         {b.paid_at ? new Date(b.paid_at).toLocaleDateString('ar-SA') : '—'}
@@ -382,7 +382,8 @@ export default function SubscriberDetail() {
             <div style={{ marginBottom: 15 }}>
               <label style={{ color: '#888', fontSize: 13, display: 'block', marginBottom: 5 }}>طريقة الدفع</label>
               <select className="input-field" value={payMethod} onChange={e => setPayMethod(e.target.value)}>
-                <option value="wallet">من المحفظة</option>
+                <option value="wallet">من المحفظة (الرصيد الشخصي)</option>
+                <option value="subscriber_wallet">من محفظة المشترك نفسه</option>
                 <option value="cash">نقداً</option>
                 <option value="debt">دين (شحن على الحساب)</option>
               </select>

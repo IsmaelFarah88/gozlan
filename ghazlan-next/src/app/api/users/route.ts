@@ -5,6 +5,13 @@ import { RowDataPacket } from 'mysql2';
 
 export async function GET(request: Request) {
   try {
+    try {
+      await execute("ALTER TABLE users ADD COLUMN credit_limit DECIMAL(12,2) DEFAULT 0.00");
+    } catch (_) {}
+    try {
+      await execute("ALTER TABLE users ADD COLUMN commission_rate DECIMAL(5,2) DEFAULT 0.00");
+    } catch (_) {}
+
     const session = await getSession();
     if (!session) {
       return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
@@ -55,6 +62,13 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    try {
+      await execute("ALTER TABLE users ADD COLUMN credit_limit DECIMAL(12,2) DEFAULT 0.00");
+    } catch (_) {}
+    try {
+      await execute("ALTER TABLE users ADD COLUMN commission_rate DECIMAL(5,2) DEFAULT 0.00");
+    } catch (_) {}
+
     const admin = await getSession();
     if (!admin || admin.role !== 'admin') {
       return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });

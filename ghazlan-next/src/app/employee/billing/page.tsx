@@ -44,7 +44,7 @@ export default function EmployeeBilling() {
     searchRef.current = setTimeout(() => fetchSubscribers(q), 300);
   };
 
-  const handlePay = async (subscriber: Subscriber, method: 'wallet' | 'cash') => {
+  const handlePay = async (subscriber: Subscriber, method: 'wallet' | 'cash' | 'subscriber_wallet') => {
     setPaying(subscriber.id);
     setMessage('جاري الدفع...');
 
@@ -56,7 +56,7 @@ export default function EmployeeBilling() {
           subscriber_id: subscriber.id,
           amount: subscriber.price,
           payment_method: method,
-          notes: `دفع من الموظف - ${method === 'wallet' ? 'محفظة' : 'نقداً'}`,
+          notes: `دفع من الموظف - ${method === 'wallet' ? 'محفظة' : method === 'subscriber_wallet' ? 'محفظة المشترك' : 'نقداً'}`,
         }),
       });
       const data = await res.json();
@@ -126,26 +126,38 @@ export default function EmployeeBilling() {
                   </span>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button
                   onClick={() => handlePay(sub, 'wallet')}
                   disabled={isPaying}
                   className="btn-gold"
                   style={{
-                    padding: '10px 18px', border: 'none', borderRadius: 12,
-                    cursor: isPaying ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: 13,
+                    padding: '8px 12px', border: 'none', borderRadius: 10,
+                    cursor: isPaying ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: 12,
                     opacity: isPaying ? 0.6 : 1,
                   }}
                 >
                   {isPaying ? 'جاري...' : <><i className="fas fa-wallet" /> محفظة</>}
                 </button>
                 <button
+                  onClick={() => handlePay(sub, 'subscriber_wallet')}
+                  disabled={isPaying}
+                  style={{
+                    padding: '8px 12px', background: '#1a1f2e', color: '#60a5fa',
+                    border: '1px solid #60a5fa', borderRadius: 10,
+                    cursor: isPaying ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: 12,
+                    opacity: isPaying ? 0.6 : 1,
+                  }}
+                >
+                  {isPaying ? 'جاري...' : <><i className="fas fa-user" /> محفظة المشترك</>}
+                </button>
+                <button
                   onClick={() => handlePay(sub, 'cash')}
                   disabled={isPaying}
                   style={{
-                    padding: '10px 18px', background: '#1a2e1a', color: '#22c55e',
-                    border: '1px solid #22c55e', borderRadius: 12,
-                    cursor: isPaying ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: 13,
+                    padding: '8px 12px', background: '#1a2e1a', color: '#22c55e',
+                    border: '1px solid #22c55e', borderRadius: 10,
+                    cursor: isPaying ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: 12,
                     opacity: isPaying ? 0.6 : 1,
                   }}
                 >

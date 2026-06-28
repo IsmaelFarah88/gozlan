@@ -27,15 +27,23 @@ export default function AdminEmployees() {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, role: 'employee' }),
-    });
-    if (res.ok) {
-      setShowAdd(false);
-      setForm({ username: '', password: '', full_name: '', phone: '' });
-      fetchData();
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...form, role: 'employee' }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setShowAdd(false);
+        setForm({ username: '', password: '', full_name: '', phone: '' });
+        fetchData();
+        alert('✅ تم إضافة الموظف بنجاح');
+      } else {
+        alert(`❌ ${data.error || 'فشلت عملية إضافة الموظف'}`);
+      }
+    } catch {
+      alert('❌ خطأ في الاتصال بالخادم');
     }
   };
 
