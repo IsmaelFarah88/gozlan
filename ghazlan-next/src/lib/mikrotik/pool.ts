@@ -24,7 +24,11 @@ setInterval(() => {
 }, CLEANUP_INTERVAL).unref();
 
 function closeClient(client: any) {
-  try { client.close(); } catch {}
+  try {
+    if (client && typeof client.close === 'function') {
+      client.close().catch(() => {});
+    }
+  } catch {}
 }
 
 function makeKey(config: { host: string; username: string; port?: number }): string {
@@ -69,10 +73,16 @@ export async function getConnection(config: { host: string; username: string; pa
     port: config.port || 8728,
     timeout: CONNECT_TIMEOUT,
   });
-  await Promise.race([
-    client.connect(),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('connect timeout')), CONNECT_TIMEOUT)),
-  ]);
+
+  try {
+    await Promise.race([
+      client.connect(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('connect timeout')), CONNECT_TIMEOUT)),
+    ]);
+  } catch (err) {
+    closeClient(client);
+    throw err;
+  }
 
   pool.set(key, { client, lastUsed: Date.now(), inUse: true, serverId: key });
   return client;

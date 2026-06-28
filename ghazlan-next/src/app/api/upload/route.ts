@@ -17,13 +17,13 @@ export async function POST(request: Request) {
     }
 
     const ext = file.name.split('.').pop() || 'bin';
-    const allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip', 'rar'];
+    const allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip', 'rar', 'heic', 'heif', 'jfif'];
     if (!allowedExts.includes(ext.toLowerCase())) {
       return NextResponse.json({ error: 'نوع الملف غير مسموح' }, { status: 400 });
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      return NextResponse.json({ error: 'حجم الملف يتجاوز 10MB' }, { status: 400 });
+    if (file.size > 20 * 1024 * 1024) {
+      return NextResponse.json({ error: 'حجم الملف يتجاوز 20MB' }, { status: 400 });
     }
 
     const type = formData.get('type') as string | null;
