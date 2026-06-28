@@ -281,7 +281,8 @@ export default function SubscriberContract() {
           }
           .contract-print-page {
             width: 210mm;
-            height: 297mm;
+            height: auto;
+            min-height: 280mm;
             padding: 12mm 15mm;
             box-sizing: border-box;
             page-break-after: always;
@@ -291,12 +292,16 @@ export default function SubscriberContract() {
             box-shadow: none !important;
             margin: 0 auto !important;
           }
+          .contract-print-page:last-child {
+            page-break-after: avoid;
+          }
           .id-print-page {
             width: 210mm;
-            height: 297mm;
+            height: auto;
+            min-height: 280mm;
             padding: 12mm 15mm;
             box-sizing: border-box;
-            page-break-after: always;
+            page-break-after: avoid;
             page-break-inside: avoid;
             background: #fff !important;
             border: none !important;
