@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import net.ghazlan.app.utils.toLocaleString
 
 // Premium Gradients
 val PremiumBackgroundBrush = Brush.verticalGradient(
@@ -283,6 +290,147 @@ fun GlassSegmentedTabRow(
                         fontSize = 12.sp
                     )
                 }
+            }
+        }
+    }
+}
+
+// Shimmer Modifier for skeleton layouts
+fun Modifier.shimmer(): Modifier = composed {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val translateAnim by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1200f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmerTranslate"
+    )
+
+    val shimmerColors = listOf(
+        Color.White.copy(alpha = 0.03f),
+        Color.White.copy(alpha = 0.16f),
+        Color.White.copy(alpha = 0.03f)
+    )
+
+    this.background(
+        brush = Brush.linearGradient(
+            colors = shimmerColors,
+            start = Offset(x = translateAnim - 300f, y = translateAnim - 300f),
+            end = Offset(x = translateAnim + 300f, y = translateAnim + 300f)
+        )
+    )
+}
+
+// Animated rolling counter text component
+@Composable
+fun AnimatedCounterText(
+    targetValue: Int,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    suffix: String = ""
+) {
+    var count by remember { mutableStateOf(0) }
+    val animatedCount by animateIntAsState(
+        targetValue = count,
+        animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+        label = "counter"
+    )
+
+    LaunchedEffect(targetValue) {
+        count = targetValue
+    }
+
+    Text(
+        text = "${animatedCount.toLocaleString()}$suffix",
+        modifier = modifier,
+        style = style,
+        color = color
+    )
+}
+
+// Custom circular gradient gauge for remaining days
+@Composable
+fun CircularExpiryGauge(daysRemaining: Int, modifier: Modifier = Modifier) {
+    val maxDays = 30f
+    val percentage = (daysRemaining.toFloat() / maxDays).coerceIn(0f, 1f)
+    val sweepAngle = percentage * 360f
+
+    val color = when {
+        daysRemaining > 10 -> Color(0xFF10B981) // Emerald Green
+        daysRemaining > 3 -> Color(0xFFF59E0B)  // Amber/Gold
+        else -> Color(0xFFEF4444)              // Red
+    }
+
+    val animatedSweep by animateFloatAsState(
+        targetValue = sweepAngle,
+        animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+        label = "gaugeSweep"
+    )
+
+    Box(
+        modifier = modifier.size(160.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            // Draw background track
+            drawArc(
+                color = Color.White.copy(alpha = 0.05f),
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
+            )
+
+            // Draw glowing track
+            drawArc(
+                brush = Brush.sweepGradient(
+                    listOf(color.copy(alpha = 0.3f), color, color.copy(alpha = 0.3f))
+                ),
+                startAngle = -90f,
+                sweepAngle = animatedSweep,
+                useCenter = false,
+                style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (daysRemaining > 0) {
+                var daysCount by remember { mutableStateOf(0) }
+                val animatedDays by animateIntAsState(
+                    targetValue = daysCount,
+                    animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+                    label = "daysCounter"
+                )
+                LaunchedEffect(daysRemaining) {
+                    daysCount = daysRemaining
+                }
+                
+                Text(
+                    text = "$animatedDays",
+                    color = Color.White,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "يوم متبقي",
+                    color = TextGray,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Text(
+                    text = "⚠️",
+                    fontSize = 28.sp
+                )
+                Text(
+                    text = "منتهي الصلاحية",
+                    color = Color(0xFFEF4444),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

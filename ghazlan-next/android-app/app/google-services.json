@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "232621109013",
+    "project_id": "test-b3ce1",
+    "storage_bucket": "test-b3ce1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:232621109013:android:f2018366335badb3b5c31c",
+        "android_client_info": {
+          "package_name": "net.ghazlan.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "232621109013-turdvrj9cd9h10e3utb0th3dbvqitbrs.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBci3sGE-L3-2pcdBNWqIJ2VaJ3762Hf_w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "232621109013-turdvrj9cd9h10e3utb0th3dbvqitbrs.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

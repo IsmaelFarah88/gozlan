@@ -188,6 +188,15 @@ export async function processPayment(data: {
       [`تم دفع فاتورة ${sub.fullname} (${sub.username}) بمبلغ ${payment} ل.س ${data.payFrom === 'wallet' ? 'من المحفظة' : data.payFrom === 'debt' ? 'بالدين (على الحساب)' : 'نقداً'} بواسطة ${data.paidByName}`]
     );
 
+    // Notify subscriber
+    if (sub.user_id) {
+      await conn.execute(
+        `INSERT INTO notifications (user_id, type, title, message, link)
+         VALUES (?, 'payment_success', '✅ تم تجديد اشتراكك', ?, '/subscriber/billing')`,
+        [sub.user_id, `تم استلام دفعة بقيمة ${payment} ل.س وتجديد باقتك بنجاح حتى تاريخ ${newExpiry}.`]
+      );
+    }
+
     await conn.commit();
 
     // Enable secret on MikroTik (outside transaction — non-fatal)

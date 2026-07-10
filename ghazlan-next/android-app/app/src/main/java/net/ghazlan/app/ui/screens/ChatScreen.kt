@@ -1,7 +1,10 @@
 package net.ghazlan.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.text.style.TextAlign
+import coil.compose.AsyncImage
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -10,6 +13,18 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Image
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
+import java.io.FileOutputStream
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,6 +58,11 @@ fun ChatScreen(
     var isSending by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
     val listState = rememberLazyListState()
+
+    // Image upload states
+    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    var uploadedImageUrl by remember { mutableStateOf<String?>(null) }
+    var isUploadingImage by remember { mutableStateOf(false) }
 
     // Fetch or find conversation
     LaunchedEffect(Unit) {
@@ -91,8 +111,55 @@ fun ChatScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding() // Adjust for keyboard overlay
             .background(MaterialTheme.colorScheme.background)
     ) {
+        var showDeleteDialog by remember { mutableStateOf(false) }
+
+        if (showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                title = { Text("حذف المحادثة", color = Gold, fontWeight = FontWeight.Bold) },
+                text = { Text("هل أنت متأكد من حذف هذه المحادثة بالكامل؟ سيتم مسح جميع الرسائل من الطرفين نهائياً.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDeleteDialog = false
+                        if (conversationId != null) {
+                            isLoading = true
+                            scope.launch {
+                                try {
+                                    val api = NetworkClient.getApiService(context)
+                                    val res = api.deleteConversation(conversationId!!)
+                                    if (res.isSuccessful && res.body()?.success == true) {
+                                        conversationId = null
+                                        messages = emptyList()
+                                        val listRes = api.getConversations()
+                                        if (listRes.isSuccessful && listRes.body() != null) {
+                                            val list = listRes.body()!!.conversations
+                                            if (list.isNotEmpty()) {
+                                                conversationId = list[0].id
+                                            }
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    e.printStackTrace()
+                                } finally {
+                                    isLoading = false
+                                }
+                            }
+                        }
+                    }) {
+                        Text("حذف من الطرفين", color = Color.Red, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteDialog = false }) {
+                        Text("إلغاء", color = Color.Gray)
+                    }
+                }
+            )
+        }
+
         // Chat Header
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -103,21 +170,32 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "الدعم الفني والوكلاء",
+                        text = "الدعم الفني",
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 17.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "تواصل مباشرة مع موظفي الخدمة للمساعدة",
                         color = Color.Gray,
-                        fontSize = 11.sp
+                        fontSize = 10.sp
                     )
+                }
+
+                if (conversationId != null) {
+                    IconButton(onClick = { showDeleteDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = "حذف المحادثة من الطرفين",
+                            tint = Color.Red.copy(alpha = 0.8f)
+                        )
+                    }
                 }
             }
         }
@@ -128,6 +206,7 @@ fun ChatScreen(
             }
         } else {
             // Messages list
+            val baseUrl = sessionManager.baseUrl ?: "https://ghzlan.net"
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -136,24 +215,65 @@ fun ChatScreen(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(messages) { msg ->
-                    // Determine sender: if msg.sender_id matches current user?
-                    // Actually, we can check a simple flag, but Next.js auth has our username.
-                    // Wait, we don't know the user id, but we can store it in SessionManager.
-                    // Or we can just check if msg is sent by me.
-                    // Let's assume sender_id matches my saved ID, or if we don't have it, we can fetch /me or save id on login.
-                    // Wait, in LoginResponse, we get user.id! So we can save user.id in preferences.
-                    // Let's check: did we add id to SessionManager?
-                    // No, but we can get it from username or save it. Let's just save my username or look at role.
-                    // For now, let's save the user ID in prefs as well, or we can check.
-                    // Wait! The user ID can be stored in prefs. In SessionManager we have KEY_USER_NAME.
-                    // Let's check: how can we know if msg.sender_id is me?
-                    // In next.js database, the sender is a user. So if msg.sender_id matches my user_id (which is saved), it is me.
-                    // Let's read my user id from preferences (we will add a field or read it).
-                    val myUsername = sessionManager.username
-                    val isMe = msg.sender_id != 1 // Support user is usually user 1 (admin). So if sender is not 1, it is me.
-                    
-                    ChatBubble(message = msg, isMe = isMe)
+                if (messages.isEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(40.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(text = "💬", fontSize = 48.sp)
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "لا توجد رسائل سابقة. أرسل استفسارك للدعم الفني وسنجيبك في أسرع وقت.",
+                                    color = Color.Gray,
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(messages) { msg ->
+                        // Support user is usually user 1 (admin). So if sender is not 1, it is me.
+                        val isMe = msg.sender_id != 1
+                        
+                        ChatBubble(message = msg, isMe = isMe, baseUrl = baseUrl)
+                    }
+                }
+            }
+        }
+
+        // Image Picker Launcher
+        val imageLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri: Uri? ->
+            if (uri != null) {
+                selectedImageUri = uri
+                isUploadingImage = true
+                scope.launch {
+                    try {
+                        val part = getMultipartPartFromUri(context, uri)
+                        if (part != null) {
+                            val api = NetworkClient.getApiService(context)
+                            val typeBody = "chat".toRequestBody("text/plain".toMediaTypeOrNull())
+                            val response = api.uploadFile(typeBody, part)
+                            if (response.isSuccessful && response.body()?.success == true) {
+                                uploadedImageUrl = response.body()?.url
+                            } else {
+                                selectedImageUri = null
+                            }
+                        } else {
+                            selectedImageUri = null
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        selectedImageUri = null
+                    } finally {
+                        isUploadingImage = false
+                    }
                 }
             }
         }
@@ -164,33 +284,130 @@ fun ChatScreen(
             shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PremiumTextField(
-                    value = inputMessage,
-                    onValueChange = { inputMessage = it },
-                    placeholder = "اكتب رسالتك هنا...",
-                    label = "",
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Text,
-                        imeAction = ImeAction.Send
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onSend = {
-                            if (inputMessage.isNotBlank() && conversationId != null) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Selected Image Preview Thumbnail
+                if (selectedImageUri != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, Gold, RoundedCornerShape(8.dp))
+                        ) {
+                            AsyncImage(
+                                model = selectedImageUri,
+                                contentDescription = "Selected image preview",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                            )
+                            if (isUploadingImage) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.5f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = Gold,
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = if (isUploadingImage) "جاري رفع الصورة..." else "تم تجهيز الصورة للإرسال",
+                            color = if (isUploadingImage) Color.Gray else Gold,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = {
+                            selectedImageUri = null
+                            uploadedImageUrl = null
+                        }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "إزالة الصورة",
+                                tint = Color.Red
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = { imageLauncher.launch("image/*") },
+                        enabled = !isSending && !isUploadingImage && conversationId != null,
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = Gold),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(imageVector = Icons.Filled.Image, contentDescription = "إرفاق صورة")
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    PremiumTextField(
+                        value = inputMessage,
+                        onValueChange = { inputMessage = it },
+                        placeholder = "اكتب رسالتك هنا...",
+                        label = "",
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Send
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onSend = {
+                                if ((inputMessage.isNotBlank() || uploadedImageUrl != null) && conversationId != null && !isUploadingImage) {
+                                    val msgToSend = inputMessage.trim()
+                                    val fileUrlToSend = uploadedImageUrl
+                                    inputMessage = ""
+                                    selectedImageUri = null
+                                    uploadedImageUrl = null
+                                    isSending = true
+                                    scope.launch {
+                                        try {
+                                            val api = NetworkClient.getApiService(context)
+                                            api.sendMessage(SendMessagePayload(conversationId!!, msgToSend, fileUrlToSend))
+                                        } catch (e: Exception) {
+                                            e.printStackTrace()
+                                        } finally {
+                                            isSending = false
+                                        }
+                                    }
+                                }
+                            }
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    IconButton(
+                        onClick = {
+                            if ((inputMessage.isNotBlank() || uploadedImageUrl != null) && conversationId != null && !isUploadingImage) {
                                 val msgToSend = inputMessage.trim()
+                                val fileUrlToSend = uploadedImageUrl
                                 inputMessage = ""
+                                selectedImageUri = null
+                                uploadedImageUrl = null
                                 isSending = true
                                 scope.launch {
                                     try {
                                         val api = NetworkClient.getApiService(context)
-                                        api.sendMessage(SendMessagePayload(conversationId!!, msgToSend))
+                                        api.sendMessage(SendMessagePayload(conversationId!!, msgToSend, fileUrlToSend))
                                     } catch (e: Exception) {
                                         e.printStackTrace()
                                     } finally {
@@ -198,38 +415,15 @@ fun ChatScreen(
                                     }
                                 }
                             }
-                        }
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                IconButton(
-                    onClick = {
-                        if (inputMessage.isNotBlank() && conversationId != null) {
-                            val msgToSend = inputMessage.trim()
-                            inputMessage = ""
-                            isSending = true
-                            scope.launch {
-                                try {
-                                    val api = NetworkClient.getApiService(context)
-                                    api.sendMessage(SendMessagePayload(conversationId!!, msgToSend))
-                                } catch (e: Exception) {
-                                    e.printStackTrace()
-                                } finally {
-                                    isSending = false
-                                }
-                            }
-                        }
-                    },
-                    enabled = !isSending && conversationId != null,
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                ) {
-                    Icon(imageVector = Icons.Filled.Send, contentDescription = "إرسال")
+                        },
+                        enabled = !isSending && !isUploadingImage && conversationId != null && (inputMessage.isNotBlank() || uploadedImageUrl != null),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    ) {
+                        Icon(imageVector = Icons.Filled.Send, contentDescription = "إرسال")
+                    }
                 }
             }
         }
@@ -237,36 +431,124 @@ fun ChatScreen(
 }
 
 @Composable
-fun ChatBubble(message: Message, isMe: Boolean) {
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = if (isMe) Alignment.CenterStart else Alignment.CenterEnd // In RTL: start is right, end is left.
+fun ChatBubble(message: Message, isMe: Boolean, baseUrl: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Bottom
     ) {
+        if (!isMe) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(Color(0xFFD4AF37).copy(alpha = 0.2f), RoundedCornerShape(16.dp))
+                    .border(1.dp, Gold, RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "🛠️", fontSize = 14.sp)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+
         Card(
             shape = RoundedCornerShape(
                 topStart = 16.dp,
                 topEnd = 16.dp,
-                bottomStart = if (isMe) 0.dp else 16.dp,
-                bottomEnd = if (isMe) 16.dp else 0.dp
+                bottomStart = if (isMe) 16.dp else 2.dp,
+                bottomEnd = if (isMe) 2.dp else 16.dp
             ),
             colors = CardDefaults.cardColors(
-                containerColor = if (isMe) MaterialTheme.colorScheme.primary else Color(0xFF1F2937)
+                containerColor = if (isMe) Color(0xFFD4AF37) else Color(0xFF1E293B)
             ),
-            modifier = Modifier.widthIn(max = 280.dp)
+            modifier = Modifier.widthIn(max = 260.dp)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
+                if (message.message.isNotEmpty()) {
+                    Text(
+                        text = message.message,
+                        color = if (isMe) Color(0xFF0F172A) else Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                if (!message.attachment_url.isNullOrBlank()) {
+                    val imageUrl = if (message.attachment_url.startsWith("http")) {
+                        message.attachment_url
+                    } else {
+                        "${baseUrl.trimEnd('/')}/${message.attachment_url.trimStart('/')}"
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = "Attachment Image",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 180.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+                
+                val timeStr = try {
+                    val timePart = message.created_at.substringAfter("T").substringBefore(".")
+                    timePart.substringBeforeLast(":")
+                } catch (e: Exception) {
+                    ""
+                }
+
                 Text(
-                    text = message.message,
-                    color = if (isMe) Color.Black else Color.White,
-                    fontSize = 14.sp
-                )
-                Text(
-                    text = message.created_at.substringBefore("T").substringAfter("-") + " " + message.created_at.substringAfter("T").substringBefore("."),
-                    color = if (isMe) Color.DarkGray else Color.Gray,
+                    text = timeStr,
+                    color = if (isMe) Color(0xFF475569) else Color(0xFF94A3B8),
                     fontSize = 9.sp,
-                    modifier = Modifier.align(Alignment.End).padding(top = 4.dp)
+                    modifier = Modifier.align(Alignment.End)
                 )
             }
         }
+
+        if (isMe) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(Color(0xFF334155), RoundedCornerShape(16.dp))
+                    .border(1.dp, Color(0xFF475569), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "👤", fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+// Helper to convert URI to MultipartBody.Part for file upload
+fun getMultipartPartFromUri(context: android.content.Context, uri: Uri): MultipartBody.Part? {
+    try {
+        val contentResolver = context.contentResolver
+        val cursor = contentResolver.query(uri, null, null, null, null)
+        val name = cursor?.use {
+            if (it.moveToFirst()) {
+                val idx = it.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (idx != -1) it.getString(idx) else null
+            } else null
+        } ?: "upload.png"
+        
+        val file = File(context.cacheDir, name)
+        val inputStream = contentResolver.openInputStream(uri) ?: return null
+        val outputStream = FileOutputStream(file)
+        inputStream.use { input ->
+            outputStream.use { output ->
+                input.copyTo(output)
+            }
+        }
+        val requestFile = file.asRequestBody("image/*".toMediaTypeOrNull())
+        return MultipartBody.Part.createFormData("file", file.name, requestFile)
+    } catch (e: Exception) {
+        e.printStackTrace()
+        return null
     }
 }

@@ -74,7 +74,7 @@ const defaultLandingSettings = {
 };
 
 export default function AdminSettings() {
-  const [activeTab, setActiveTab] = useState<'system' | 'landing' | 'password'>('system');
+  const [activeTab, setActiveTab] = useState<'system' | 'landing' | 'app' | 'password'>('system');
   const [form, setForm] = useState({
     admin_phone: '',
     plan_2m_price: 15000,
@@ -92,9 +92,25 @@ export default function AdminSettings() {
     mikrotik_port: 8728,
     whatsapp_gateway_url: '',
     whatsapp_gateway_token: '',
-    landing_settings: defaultLandingSettings
+    landing_settings: defaultLandingSettings,
+    app_update_url: 'https://ghzlan.net/ghazlan-net.apk',
+    app_force_update: 0,
+    app_min_version: 1,
+    app_maintenance_mode: 0,
+    app_maintenance_message: '',
   });
   const [msg, setMsg] = useState('');
+
+  const [appStats, setAppStats] = useState({
+    total_devices: 0,
+    unique_users: 0,
+    by_role: {
+      subscriber: 0,
+      agent: 0,
+      employee: 0,
+      admin: 0
+    }
+  });
 
   // Password change state
   const [passwordForm, setPasswordForm] = useState({
@@ -116,6 +132,19 @@ export default function AdminSettings() {
       }
     });
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'app') {
+      fetch('/api/admin/app-stats')
+        .then(r => r.json())
+        .then(data => {
+          if (data && !data.error) {
+            setAppStats(data);
+          }
+        })
+        .catch(err => console.error(err));
+    }
+  }, [activeTab]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,6 +262,15 @@ export default function AdminSettings() {
           }`}
         >
           🖥️ محرر الصفحة الرئيسية
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('app')}
+          className={`py-2 px-4 text-sm font-bold transition-all border-b-2 cursor-pointer ${
+            activeTab === 'app' ? 'text-[#d4af37] border-[#d4af37]' : 'text-gray-500 border-transparent hover:text-white'
+          }`}
+        >
+          📱 إعدادات تطبيق الجوال
         </button>
         <button
           type="button"
@@ -529,6 +567,89 @@ export default function AdminSettings() {
               <div>
                 <label className="text-gray-500 text-xs block mb-1">العنوان الرئيسي للمركز</label>
                 <input className="input-field" value={ls.contact_address || ''} onChange={e => updateLandingField('contact_address', e.target.value)} placeholder="مثال: سوريا، ريف دمشق، الغزلانية - الشارع العام" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'app' && (
+          <div className="space-y-6">
+            {/* App Statistics Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-[#111] border border-[#222] rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+                <span className="text-gray-400 text-xs font-bold">📱 إجمالي الأجهزة المنزلة</span>
+                <h2 className="text-[#d4af37] text-2xl font-black mt-2">{appStats.total_devices} جهاز</h2>
+              </div>
+              <div className="bg-[#111] border border-[#222] rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+                <span className="text-gray-400 text-xs font-bold">👤 مستخدمين نشطين للتطبيق</span>
+                <h2 className="text-[#d4af37] text-2xl font-black mt-2">{appStats.unique_users} مستخدم</h2>
+              </div>
+              <div className="bg-[#111] border border-[#222] rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+                <span className="text-gray-400 text-xs font-bold">👥 هواتف المشتركين</span>
+                <h2 className="text-[#22c55e] text-2xl font-black mt-2">{appStats.by_role.subscriber} جهاز</h2>
+              </div>
+              <div className="bg-[#111] border border-[#222] rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+                <span className="text-gray-400 text-xs font-bold">💼 هواتف الوكلاء</span>
+                <h2 className="text-[#3b82f6] text-2xl font-black mt-2">{appStats.by_role.agent} جهاز</h2>
+              </div>
+            </div>
+
+            <div className="bg-[#111] border border-[#222] rounded-2xl p-4 sm:p-6 shadow-lg">
+              <h3 className="text-base sm:text-lg font-black text-[#d4af37] mb-4">🚀 تحديثات التطبيق (App Updates)</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-gray-500 text-xs block mb-1">رابط تحميل التحديث (APK URL)</label>
+                  <input 
+                    className="input-field" 
+                    value={form.app_update_url || ''} 
+                    onChange={e => setForm({ ...form, app_update_url: e.target.value })} 
+                    placeholder="https://ghzlan.net/ghazlan-net.apk" 
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-500 text-xs block mb-1">أدنى رقم إصدار مطلوب (Min Version Code)</label>
+                  <input 
+                    className="input-field" 
+                    type="number" 
+                    value={form.app_min_version || 1} 
+                    onChange={e => setForm({ ...form, app_min_version: parseInt(e.target.value) || 1 })} 
+                  />
+                </div>
+              </div>
+              <div className="mt-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input 
+                    type="checkbox" 
+                    checked={!!form.app_force_update} 
+                    onChange={e => setForm({ ...form, app_force_update: e.target.checked ? 1 : 0 })} 
+                    className="w-4 h-4 accent-[#d4af37]"
+                  />
+                  <span className="text-[#fff] text-sm font-bold">إجبار المستخدم على التحديث (لا يمكن تخطي الحوار)</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="bg-[#111] border border-[#222] rounded-2xl p-4 sm:p-6 shadow-lg">
+              <h3 className="text-base sm:text-lg font-black text-[#d4af37] mb-4">🛠️ وضع الصيانة للتطبيق (App Maintenance Mode)</h3>
+              <div className="mb-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input 
+                    type="checkbox" 
+                    checked={!!form.app_maintenance_mode} 
+                    onChange={e => setForm({ ...form, app_maintenance_mode: e.target.checked ? 1 : 0 })} 
+                    className="w-4 h-4 accent-[#d4af37]"
+                  />
+                  <span className="text-[#fff] text-sm font-bold">تفعيل وضع الصيانة (سيتم حجب واجهات التطبيق عن جميع المستخدمين)</span>
+                </label>
+              </div>
+              <div>
+                <label className="text-gray-500 text-xs block mb-1">رسالة وضع الصيانة</label>
+                <textarea 
+                  className="input-field min-h-[100px] resize-y" 
+                  value={form.app_maintenance_message || ''} 
+                  onChange={e => setForm({ ...form, app_maintenance_message: e.target.value })} 
+                  placeholder="نحن نقوم بأعمال صيانة دورية لتحسين سرعة وجودة الخدمة، سنعود قريباً."
+                />
               </div>
             </div>
           </div>

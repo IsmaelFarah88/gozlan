@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +22,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.launch
 import net.ghazlan.app.api.Bill
 import net.ghazlan.app.api.Subscriber
@@ -41,6 +44,15 @@ fun SubscriberDashboard(
     var bills by remember { mutableStateOf<List<Bill>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isOffline by remember { mutableStateOf(false) }
+    var showBroadcast by remember {
+        mutableStateOf(
+            sessionManager.broadcastActive == 1 &&
+            (sessionManager.broadcastTarget == "all" || sessionManager.broadcastTarget == "subscribers") &&
+            sessionManager.broadcastMessage != null &&
+            sessionManager.broadcastMessage != sessionManager.dismissedBroadcast
+        )
+    }
     
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -55,12 +67,35 @@ fun SubscriberDashboard(
                 if (response.isSuccessful && response.body() != null) {
                     subscriber = response.body()!!.subscriber
                     bills = response.body()!!.bills
+                    isOffline = false
+                    
+                    // Save to local cache
+                    try {
+                        val gson = com.google.gson.Gson()
+                        sessionManager.cachedSubscriberMe = gson.toJson(response.body())
+                    } catch (ex: Exception) {
+                        ex.printStackTrace()
+                    }
                 } else {
-                    errorMessage = "فشل جلب بيانات الاشتراك"
+                    val cacheLoaded = tryLoadSubscriberCache(sessionManager) { sub, billsList ->
+                        subscriber = sub
+                        bills = billsList
+                        isOffline = true
+                    }
+                    if (!cacheLoaded) {
+                        errorMessage = "فشل جلب بيانات الاشتراك"
+                    }
                 }
             } catch (e: Exception) {
-                errorMessage = "خطأ في الاتصال بالشبكة"
                 e.printStackTrace()
+                val cacheLoaded = tryLoadSubscriberCache(sessionManager) { sub, billsList ->
+                    subscriber = sub
+                    bills = billsList
+                    isOffline = true
+                }
+                if (!cacheLoaded) {
+                    errorMessage = "تعذر الاتصال بالشبكة ولا تتوفر بيانات محفوظة"
+                }
             } finally {
                 isLoading = false
             }
@@ -123,10 +158,86 @@ fun SubscriberDashboard(
                         Icon(imageVector = Icons.Filled.Refresh, contentDescription = "تحديث", tint = Gold)
                     }
                     IconButton(onClick = {
+                        val token = sessionManager.fcmToken
+                        if (token != null) {
+                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                try {
+                                    val api = NetworkClient.getApiService(context)
+                                    api.unregisterDeviceToken(mapOf("token" to token))
+                                } catch (e: Exception) {
+                                    e.printStackTrace()
+                                }
+                            }
+                        }
                         sessionManager.logout()
                         onLogout()
                     }) {
                         Icon(imageVector = Icons.Filled.ExitToApp, contentDescription = "خروج", tint = Color.Red)
+                    }
+                }
+            }
+        }
+
+        if (isOffline) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFD4AF37))
+                    .padding(vertical = 6.dp, horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "⚠️ تصفح أوفلاين: تعذر الاتصال بالشبكة. يتم عرض النسخة المحفوظة.",
+                    color = Color(0xFF0F172A),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        if (showBroadcast && sessionManager.broadcastTitle != null && sessionManager.broadcastMessage != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E293B))
+                    .border(width = 1.dp, color = Gold.copy(alpha = 0.5f))
+                    .padding(vertical = 8.dp, horizontal = 16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = sessionManager.broadcastTitle ?: "",
+                            color = Gold,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Right
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = sessionManager.broadcastMessage ?: "",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Right
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            sessionManager.dismissedBroadcast = sessionManager.broadcastMessage
+                            showBroadcast = false
+                        },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Clear,
+                            contentDescription = "إغلاق",
+                            tint = Color.Gray,
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
                 }
             }
@@ -140,8 +251,40 @@ fun SubscriberDashboard(
         )
 
         if (isLoading) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Gold)
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(110.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .shimmer()
+                    )
+                }
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .shimmer()
+                    )
+                }
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(130.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .shimmer()
+                    )
+                }
             }
         } else {
             errorMessage?.let {
@@ -176,7 +319,8 @@ fun SubscriptionTab(subscriber: Subscriber?, onRenew: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            // Status Card with Glow
+            // Status Card with Glow & Circular Expiry Gauge
+            val daysRemaining = getRemainingDays(subscriber.expiry_date)
             val isActive = subscriber.status == "active"
             val glowColor = if (isActive) Color(0xFF10B981) else Color(0xFFEF4444)
             
@@ -184,32 +328,45 @@ fun SubscriptionTab(subscriber: Subscriber?, onRenew: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .premiumGlowCard(glowColor.copy(alpha = 0.25f))
-                    .padding(20.dp)
+                    .padding(16.dp)
             ) {
-                Column {
-                    Text(
-                        text = if (isActive) "الاشتراك نشط ✔" else "الاشتراك منتهي الصلاحية ⚠️",
-                        color = glowColor,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "يوزر الاشتراك: ${subscriber.username}",
-                        color = Color.White,
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        text = "نوع الاتصال: " + if (subscriber.connection_type == "pppoe") "خط منزلي PPPoE" else "شبكة لاسلكية Hotspot",
-                        color = TextGray,
-                        fontSize = 13.sp
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isActive) "الاشتراك نشط ✔" else "الاشتراك منتهي الصلاحية ⚠️",
+                            color = glowColor,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "يوزر الاشتراك: ${subscriber.username}",
+                            color = Color.White,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = "نوع الاتصال: " + if (subscriber.connection_type == "pppoe") "خط منزلي PPPoE" else "شبكة لاسلكية Hotspot",
+                            color = TextGray,
+                            fontSize = 12.sp
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.width(12.dp))
+                    
+                    CircularExpiryGauge(
+                        daysRemaining = daysRemaining,
+                        modifier = Modifier.size(100.dp)
                     )
                 }
             }
         }
 
         item {
-            // Details Card
+            // Details Card with Rolling Counter Text
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -227,17 +384,34 @@ fun SubscriptionTab(subscriber: Subscriber?, onRenew: () -> Unit) {
 
                     DetailRow(label = "الباقة الحالية", value = subscriber.plan_name ?: "بدون باقة")
                     DetailRow(label = "تاريخ الانتهاء", value = subscriber.expiry_date ?: "غير محدد")
-                    DetailRow(label = "سعر الباقة", value = "${(subscriber.price ?: 0f).toInt().toLocaleString()} ل.س")
-                    DetailRow(
-                        label = "الديون المستحقة",
-                        value = "${(subscriber.remaining_debt ?: 0f).toInt().toLocaleString()} ل.س",
-                        valueColor = if ((subscriber.remaining_debt ?: 0f) > 0) Color(0xFFEF4444) else Color(0xFF10B981)
-                    )
-                    DetailRow(
-                        label = "رصيد المحفظة",
-                        value = "${(subscriber.wallet_balance ?: 0f).toInt().toLocaleString()} ل.س",
-                        valueColor = Color(0xFF10B981)
-                    )
+                    
+                    DetailRowWithContent(label = "سعر الباقة") {
+                        AnimatedCounterText(
+                            targetValue = (subscriber.price ?: 0f).toInt(),
+                            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            suffix = " ل.س"
+                        )
+                    }
+                    
+                    DetailRowWithContent(label = "الديون المستحقة") {
+                        val debtVal = (subscriber.remaining_debt ?: 0f).toInt()
+                        AnimatedCounterText(
+                            targetValue = debtVal,
+                            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            color = if (debtVal > 0) Color(0xFFEF4444) else Color(0xFF10B981),
+                            suffix = " ل.س"
+                        )
+                    }
+                    
+                    DetailRowWithContent(label = "رصيد المحفظة") {
+                        AnimatedCounterText(
+                            targetValue = (subscriber.wallet_balance ?: 0f).toInt(),
+                            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            color = Color(0xFF10B981),
+                            suffix = " ل.س"
+                        )
+                    }
                 }
             }
         }
@@ -414,5 +588,47 @@ fun DetailRow(label: String, value: String, valueColor: Color = Color.White) {
     ) {
         Text(text = label, color = TextGray, fontSize = 14.sp)
         Text(text = value, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun DetailRowWithContent(label: String, content: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, color = TextGray, fontSize = 14.sp)
+        content()
+    }
+}
+
+private fun getRemainingDays(expiryDateStr: String?): Int {
+    if (expiryDateStr.isNullOrBlank()) return 0
+    return try {
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val expiryDate = sdf.parse(expiryDateStr.substringBefore("T")) ?: return 0
+        val currentDate = java.util.Date()
+        val diff = expiryDate.time - currentDate.time
+        val days = (diff / (1000 * 60 * 60 * 24)).toInt()
+        if (days < 0) 0 else days
+    } catch (e: Exception) {
+        0
+    }
+}
+
+private fun tryLoadSubscriberCache(
+    sessionManager: SessionManager,
+    onLoaded: (Subscriber, List<Bill>) -> Unit
+): Boolean {
+    val cachedJson = sessionManager.cachedSubscriberMe ?: return false
+    return try {
+        val gson = com.google.gson.Gson()
+        val cache = gson.fromJson(cachedJson, net.ghazlan.app.api.SubscriberMeResponse::class.java)
+        onLoaded(cache.subscriber, cache.bills)
+        true
+    } catch (e: Exception) {
+        e.printStackTrace()
+        false
     }
 }

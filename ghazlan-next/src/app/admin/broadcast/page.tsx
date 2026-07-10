@@ -12,6 +12,18 @@ export default function AdminBroadcast() {
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(true);
 
+  // Direct notifications state
+  const [notiForm, setNotiForm] = useState({
+    title: '',
+    message: '',
+    target: 'all',
+    user_id: '',
+    type: 'info'
+  });
+  const [users, setUsers] = useState<any[]>([]);
+  const [notiMsg, setNotiMsg] = useState('');
+  const [notiLoading, setNotiLoading] = useState(false);
+ 
   useEffect(() => {
     fetch('/api/broadcast')
       .then(r => r.json())
@@ -27,7 +39,56 @@ export default function AdminBroadcast() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
+
+    // Fetch users for target user dropdown
+    fetch('/api/users')
+      .then(r => r.json())
+      .then(data => {
+        if (data.users) {
+          setUsers(data.users.filter((u: any) => u.role !== 'admin'));
+        }
+      })
+      .catch(err => console.error(err));
   }, []);
+
+  const handleSendNotification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notiForm.title || !notiForm.message) {
+      setNotiMsg('❌ يرجى ملء حقول عنوان ومحتوى الإشعار');
+      return;
+    }
+    if (notiForm.target === 'user' && !notiForm.user_id) {
+      setNotiMsg('❌ يرجى اختيار المستخدم المستهدف');
+      return;
+    }
+
+    setNotiLoading(true);
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          target: notiForm.target,
+          user_id: notiForm.target === 'user' ? parseInt(notiForm.user_id) : undefined,
+          title: notiForm.title,
+          message: notiForm.message,
+          type: notiForm.type
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setNotiMsg('✅ تم إرسال الإشعار بنجاح إلى الأجهزة المتصلة!');
+        setNotiForm({ ...notiForm, title: '', message: '', user_id: '' });
+      } else {
+        setNotiMsg(`❌ خطأ: ${data.error || 'حدث خطأ أثناء الإرسال'}`);
+      }
+    } catch {
+      setNotiMsg('❌ خطأ في الاتصال بالسيرفر');
+    } finally {
+      setNotiLoading(false);
+      setTimeout(() => setNotiMsg(''), 4000);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -189,6 +250,114 @@ export default function AdminBroadcast() {
             </div>
           </div>
         </div>
+      </div>
+
+      <hr style={{ borderColor: '#222', margin: '40px 0' }} />
+
+      <h2 style={{ color: '#d4af37', marginBottom: 5 }}>🔔 إرسال إشعار فوري للهواتف (Push Notification)</h2>
+      <p style={{ color: '#888', marginBottom: 25, fontSize: 13 }}>إرسال إشعار فوري يظهر مباشرةً في شريط التنبيهات للأجهزة المحمولة للمشتركين والوكلاء.</p>
+
+      {notiMsg && (
+        <div style={{
+          padding: 14, marginBottom: 20, borderRadius: 12,
+          background: notiMsg.includes('✅') ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+          color: notiMsg.includes('✅') ? '#22c55e' : '#ef4444',
+          textAlign: 'center', fontWeight: 700, fontSize: 15, border: `1px solid ${notiMsg.includes('✅') ? '#22c55e' : '#ef4444'}`
+        }}>
+          {notiMsg}
+        </div>
+      )}
+
+      <div style={{ background: '#111', border: '1px solid #222', borderRadius: 20, padding: 25, maxWidth: 800 }}>
+        <form onSubmit={handleSendNotification} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[15px]">
+              <div>
+                <label style={{ color: '#aaa', fontSize: 13, display: 'block', marginBottom: 6 }}>عنوان الإشعار</label>
+                <input
+                  className="input-field"
+                  value={notiForm.title}
+                  onChange={e => setNotiForm({ ...notiForm, title: e.target.value })}
+                  placeholder="مثال: تم تفعيل حسابك، صيانة طارئة..."
+                  required
+                />
+              </div>
+
+              <div>
+                <label style={{ color: '#aaa', fontSize: 13, display: 'block', marginBottom: 6 }}>نوع الإشعار</label>
+                <select
+                  className="input-field"
+                  value={notiForm.type}
+                  onChange={e => setNotiForm({ ...notiForm, type: e.target.value })}
+                >
+                  <option value="info">ℹ️ إشعار عام / معلومات</option>
+                  <option value="payment">💰 دفع مالي / فواتير</option>
+                  <option value="message">💬 تنبيه محادثة / دعم فني</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style={{ color: '#aaa', fontSize: 13, display: 'block', marginBottom: 6 }}>محتوى الإشعار</label>
+              <textarea
+                className="input-field"
+                rows={3}
+                value={notiForm.message}
+                onChange={e => setNotiForm({ ...notiForm, message: e.target.value })}
+                placeholder="اكتب تفاصيل الإشعار الذي سيظهر للمستخدم..."
+                style={{ resize: 'vertical', textAlign: 'right' }}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[15px]">
+              <div>
+                <label style={{ color: '#aaa', fontSize: 13, display: 'block', marginBottom: 6 }}>الجمهور المستهدف</label>
+                <select
+                  className="input-field"
+                  value={notiForm.target}
+                  onChange={e => setNotiForm({ ...notiForm, target: e.target.value })}
+                >
+                  <option value="all">الجميع (كل مستخدمي التطبيق)</option>
+                  <option value="subscribers">المشتركين فقط</option>
+                  <option value="agents">الوكلاء فقط</option>
+                  <option value="user">مستخدم محدد 👤</option>
+                </select>
+              </div>
+
+              {notiForm.target === 'user' && (
+                <div>
+                  <label style={{ color: '#aaa', fontSize: 13, display: 'block', marginBottom: 6 }}>اختر المستخدم</label>
+                  <select
+                    className="input-field"
+                    value={notiForm.user_id}
+                    onChange={e => setNotiForm({ ...notiForm, user_id: e.target.value })}
+                    required
+                  >
+                    <option value="">-- اختر من القائمة --</option>
+                    {users.map(u => (
+                      <option key={u.id} value={u.id}>
+                        {u.full_name} ({u.username}) - {u.role === 'agent' ? 'وكيل' : 'مشترك'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="btn-gold"
+            disabled={notiLoading}
+            style={{
+              padding: '12px 25px', border: 'none', borderRadius: 12, cursor: 'pointer',
+              fontWeight: 900, fontSize: 15, alignSelf: 'flex-start'
+            }}
+          >
+            {notiLoading ? 'جاري الإرسال...' : 'إرسال الإشعار فوراً 🔔'}
+          </button>
+        </form>
       </div>
     </div>
   );

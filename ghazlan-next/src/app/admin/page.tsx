@@ -15,6 +15,7 @@ export default function AdminDashboard() {
     pending_bills: 0,
     online_count: 0,
   });
+  const [appInstalls, setAppInstalls] = useState<number>(0);
   const [recentPayments, setRecentPayments] = useState<any[]>([]);
   const [pendingBills, setPendingBills] = useState<any[]>([]);
   const [serverStatus, setServerStatus] = useState<string>('');
@@ -25,17 +26,21 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [subRes, billRes, notifRes, mktRes] = await Promise.all([
+        const [subRes, billRes, notifRes, mktRes, statsRes] = await Promise.all([
           fetch('/api/subscribers'),
           fetch('/api/bills'),
           fetch('/api/notifications'),
           fetch('/api/mikrotik/online').catch(() => ({ json: () => ({ count: 0 }) })),
+          fetch('/api/admin/app-stats').catch(() => ({ json: () => ({ total_devices: 0 }) })),
         ]);
 
         const subs = await subRes.json();
         const bills = await billRes.json();
         const notifs = await notifRes.json();
         const mkt = await mktRes.json();
+        const appStats = await statsRes.json();
+
+        setAppInstalls(appStats.total_devices || 0);
 
         const subscribers = subs.subscribers || [];
         const active = subscribers.filter((s: any) => s.status === 'active');
@@ -130,12 +135,13 @@ export default function AdminDashboard() {
 
   return (
     <div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-[15px] mb-[25px]">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-[15px] mb-[25px]">
         <StatsCard icon="fa-users" label="إجمالي المشتركين" value={stats.total_subscribers} color="#d4af37" />
         <StatsCard icon="fa-user-check" label="الفعالين" value={stats.active_subscribers} color="#22c55e" />
         <StatsCard icon="fa-user-clock" label="المنتهيين" value={stats.expired_subscribers} color="#ef4444" />
         <StatsCard icon="fa-file-invoice" label="فواتير معلقة" value={stats.pending_bills} color="#f59e0b" />
-        <StatsCard icon="fa-wifi" label={serverStatus === 'متصل' ? 'متصل الآن' : 'السيرفر'} value={serverStatus === 'متصل' ? stats.online_count : '—'} color="#3b82f6" />
+        <StatsCard icon="fa-wifi" label={serverStatus === 'met' || serverStatus === 'متصل' ? 'متصل الآن' : 'السيرفر'} value={serverStatus === 'متصل' ? stats.online_count : '—'} color="#3b82f6" />
+        <StatsCard icon="fa-mobile-alt" label="تنزيلات التطبيق" value={appInstalls} color="#a855f7" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-[15px] mb-[25px]">

@@ -86,6 +86,15 @@ export async function POST(request: Request) {
       [subscriber_id, amount, notes, user.id]
     );
 
+    const sub = subscriber[0];
+    if (sub.user_id) {
+      await execute(
+        `INSERT INTO notifications (user_id, type, title, message, link)
+         VALUES (?, 'bill', '📄 فاتورة جديدة مستحقة', ?, '/subscriber/billing')`,
+        [sub.user_id, `تم إصدار فاتورة جديدة بقيمة ${Number(amount).toLocaleString('ar-SA')} ل.س مستحقة الدفع.`]
+      );
+    }
+
     return NextResponse.json({ success: true, id: result.insertId });
   } catch (error) {
     console.error('Create bill error:', error);

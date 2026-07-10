@@ -4,6 +4,7 @@ import retrofit2.Response
 import retrofit2.http.*
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import com.google.gson.annotations.SerializedName
 
 // Request Models
 data class LoginRequest(val username: String, val password: String)
@@ -11,7 +12,7 @@ data class PaymentRequestPayload(val subscriber_name: String, val amount: Double
 data class OfflinePaymentPayload(val amount: Double, val notes: String)
 data class SubAgentPayload(val username: String, val password: String, val full_name: String, val phone: String)
 data class TransferPayload(val sub_agent_id: Int, val amount: Double)
-data class SendMessagePayload(val conversation_id: Int, val message: String)
+data class SendMessagePayload(val conversation_id: Int, val message: String, val file_url: String? = null)
 
 // Response Models
 data class User(
@@ -98,13 +99,40 @@ data class Message(
     val id: Int,
     val sender_id: Int,
     val message: String,
-    val attachment_url: String?,
+    @SerializedName("file_url") val attachment_url: String?,
     val created_at: String
 )
 
 data class MessagesResponse(val messages: List<Message>)
 data class SubscribersSearchResponse(val subscribers: List<Subscriber>)
 data class ConversationsResponse(val conversations: List<Conversation>)
+
+data class NotificationItem(
+    val id: Int,
+    val user_id: Int,
+    val type: String,
+    val title: String,
+    val message: String,
+    val is_read: Boolean,
+    val link: String?,
+    val created_at: String
+)
+
+data class NotificationsResponse(val notifications: List<NotificationItem>)
+
+data class AppConfig(
+    val app_update_url: String?,
+    val app_force_update: Int?,
+    val app_min_version: Int?,
+    val app_maintenance_mode: Int?,
+    val app_maintenance_message: String?,
+    val broadcast_title: String?,
+    val broadcast_message: String?,
+    val broadcast_active: Int?,
+    val broadcast_target: String?
+)
+
+data class AppConfigResponse(val config: AppConfig)
 
 data class FinancialSummaryResponse(
     val total_agents_balance: Float,
@@ -243,6 +271,12 @@ interface ApiService {
     @POST("/api/messages")
     suspend fun sendMessage(@Body payload: SendMessagePayload): Response<SuccessResponse>
 
+    @GET("/api/notifications")
+    suspend fun getNotifications(@Query("unread") unreadOnly: Boolean): Response<NotificationsResponse>
+
+    @POST("/api/notifications/read")
+    suspend fun markNotificationsRead(@Body payload: Map<String, Int?>): Response<SuccessResponse>
+
     @Multipart
     @POST("/api/subscriber/offline-payment")
     suspend fun submitOfflinePayment(
@@ -290,4 +324,16 @@ interface ApiService {
 
     @PUT("/api/subscribers")
     suspend fun updateSubscriber(@Body payload: UpdateSubscriberPayload): Response<SuccessResponse>
+
+    @GET("/api/app/config")
+    suspend fun getAppConfig(): Response<AppConfigResponse>
+
+    @POST("/api/auth/register-token")
+    suspend fun registerDeviceToken(@Body payload: Map<String, String>): Response<SuccessResponse>
+
+    @POST("/api/auth/unregister-token")
+    suspend fun unregisterDeviceToken(@Body payload: Map<String, String>): Response<SuccessResponse>
+
+    @DELETE("/api/conversations")
+    suspend fun deleteConversation(@Query("id") id: Int): Response<SuccessResponse>
 }

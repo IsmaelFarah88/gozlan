@@ -113,3 +113,39 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'خطأ في الخادم' }, { status: 500 });
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const user = await getSession();
+    if (!user) {
+      return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+
+    if (!id) {
+      return NextResponse.json({ error: 'معرف المحادثة مطلوب' }, { status: 400 });
+    }
+
+    // Verify user is participant in this conversation
+    const isParticipant = await query<Array<RowDataPacket>>(
+      'SELECT 1 FROM conversation_participants WHERE conversation_id = ? AND user_id = ?',
+      [id, user.id]
+    );
+
+    if (isParticipant.length === 0 && user.role !== 'admin') {
+      return NextResponse.json({ error: 'غير مصرح بحذف هذه المحادثة' }, { status: 403 });
+    }
+
+    // Delete messages, participants, and conversation record
+    await execute('DELETE FROM messages WHERE conversation_id = ?', [id]);
+    await execute('DELETE FROM conversation_participants WHERE conversation_id = ?', [id]);
+    await execute('DELETE FROM conversations WHERE id = ?', [id]);
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Delete conversation error:', error);
+    return NextResponse.json({ error: 'خطأ في الخادم' }, { status: 500 });
+  }
+}

@@ -15,11 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.launch
 import net.ghazlan.app.api.PaymentRequest
 import net.ghazlan.app.api.Subscriber
@@ -42,6 +45,15 @@ fun AgentDashboard(
     var paymentRequests by remember { mutableStateOf<List<PaymentRequest>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isOffline by remember { mutableStateOf(false) }
+    var showBroadcast by remember {
+        mutableStateOf(
+            sessionManager.broadcastActive == 1 &&
+            (sessionManager.broadcastTarget == "all" || sessionManager.broadcastTarget == "agents") &&
+            sessionManager.broadcastMessage != null &&
+            sessionManager.broadcastMessage != sessionManager.dismissedBroadcast
+        )
+    }
     
     // Dialog control states
     var showTopupDialog by remember { mutableStateOf(false) }
@@ -64,16 +76,59 @@ fun AgentDashboard(
                     val user = meResponse.body()!!.user
                     balance = user.wallet_balance
                     sessionManager.walletBalance = user.wallet_balance
+                    isOffline = false
+                    
+                    // Save profile cache
+                    try {
+                        val gson = com.google.gson.Gson()
+                        sessionManager.cachedAgentProfile = gson.toJson(user)
+                    } catch (ex: Exception) {
+                        ex.printStackTrace()
+                    }
+                } else {
+                    tryLoadAgentProfileCache(sessionManager) { user ->
+                        balance = user.wallet_balance
+                        sessionManager.walletBalance = user.wallet_balance
+                        isOffline = true
+                    }
                 }
                 
                 // 2. Fetch payment requests
                 val prResponse = api.getPaymentRequests()
                 if (prResponse.isSuccessful && prResponse.body() != null) {
                     paymentRequests = prResponse.body()!!.requests
+                    isOffline = false
+                    
+                    // Save requests cache
+                    try {
+                        val gson = com.google.gson.Gson()
+                        sessionManager.cachedPaymentRequests = gson.toJson(prResponse.body()!!.requests)
+                    } catch (ex: Exception) {
+                        ex.printStackTrace()
+                    }
+                } else {
+                    tryLoadAgentRequestsCache(sessionManager) { requests ->
+                        paymentRequests = requests
+                        isOffline = true
+                    }
                 }
             } catch (e: Exception) {
-                errorMessage = "خطأ في الاتصال بالخادم"
                 e.printStackTrace()
+                var loaded = false
+                tryLoadAgentProfileCache(sessionManager) { user ->
+                    balance = user.wallet_balance
+                    sessionManager.walletBalance = user.wallet_balance
+                    isOffline = true
+                    loaded = true
+                }
+                tryLoadAgentRequestsCache(sessionManager) { requests ->
+                    paymentRequests = requests
+                    isOffline = true
+                    loaded = true
+                }
+                if (!loaded) {
+                    errorMessage = "تعذر الاتصال بالشبكة ولا تتوفر بيانات محفوظة"
+                }
             } finally {
                 isLoading = false
             }
@@ -135,10 +190,86 @@ fun AgentDashboard(
                         Icon(imageVector = Icons.Filled.Refresh, contentDescription = "تحديث", tint = Gold)
                     }
                     IconButton(onClick = {
+                        val token = sessionManager.fcmToken
+                        if (token != null) {
+                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                try {
+                                    val api = NetworkClient.getApiService(context)
+                                    api.unregisterDeviceToken(mapOf("token" to token))
+                                } catch (e: Exception) {
+                                    e.printStackTrace()
+                                }
+                            }
+                        }
                         sessionManager.logout()
                         onLogout()
                     }) {
                         Icon(imageVector = Icons.Filled.ExitToApp, contentDescription = "خروج", tint = Color.Red)
+                    }
+                }
+            }
+        }
+
+        if (isOffline) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFD4AF37))
+                    .padding(vertical = 6.dp, horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "⚠️ تصفح أوفلاين: تعذر الاتصال بالشبكة. يتم عرض النسخة المحفوظة.",
+                    color = Color(0xFF0F172A),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        if (showBroadcast && sessionManager.broadcastTitle != null && sessionManager.broadcastMessage != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E293B))
+                    .border(width = 1.dp, color = Gold.copy(alpha = 0.5f))
+                    .padding(vertical = 8.dp, horizontal = 16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = sessionManager.broadcastTitle ?: "",
+                            color = Gold,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Right
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = sessionManager.broadcastMessage ?: "",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Right
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            sessionManager.dismissedBroadcast = sessionManager.broadcastMessage
+                            showBroadcast = false
+                        },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Clear,
+                            contentDescription = "إغلاق",
+                            tint = Color.Gray,
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
                 }
             }
@@ -152,8 +283,40 @@ fun AgentDashboard(
         )
 
         if (isLoading) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Gold)
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .shimmer()
+                    )
+                }
+                item {
+                    Box(
+                        modifier = Modifier
+                            .width(150.dp)
+                            .height(24.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .shimmer()
+                    )
+                }
+                items(2) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(80.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .shimmer()
+                    )
+                }
             }
         } else {
             errorMessage?.let {
@@ -236,11 +399,11 @@ fun WalletTab(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(text = "رصيد المحفظة الحالي", color = TextGray, fontSize = 13.sp)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "${balance.toInt().toLocaleString()} ل.س",
+                    AnimatedCounterText(
+                        targetValue = balance.toInt(),
+                        style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Black),
                         color = Color(0xFF10B981),
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Black
+                        suffix = " ل.س"
                     )
                     
                     Spacer(modifier = Modifier.height(20.dp))
@@ -379,6 +542,10 @@ fun SubscribersSearchTab() {
     var isSearching by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
     
+    // Dialog control states for payment
+    var showPaymentDialog by remember { mutableStateOf(false) }
+    var selectedSubscriberForPayment by remember { mutableStateOf<Subscriber?>(null) }
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -481,11 +648,45 @@ fun SubscribersSearchTab() {
                             Text(text = "تاريخ الانتهاء: ${sub.expiry_date ?: "غير محدد"}", color = TextGray, fontSize = 12.sp)
                             val totalBytes = (sub.total_bytes_in ?: 0L) + (sub.total_bytes_out ?: 0L)
                             Text(text = "استهلاك البيانات: ${formatBytes(totalBytes)}", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        selectedSubscriberForPayment = sub
+                                        showPaymentDialog = true
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(38.dp)
+                                ) {
+                                    Text(text = "دفع / تجديد 💰", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showPaymentDialog && selectedSubscriberForPayment != null) {
+        AgentPaymentDialog(
+            subscriber = selectedSubscriberForPayment!!,
+            onDismiss = {
+                showPaymentDialog = false
+                selectedSubscriberForPayment = null
+            },
+            onSuccess = {
+                showPaymentDialog = false
+                selectedSubscriberForPayment = null
+            }
+        )
     }
 }
 
@@ -648,6 +849,7 @@ fun TransferDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
 @Composable
 fun RenewDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
     var username by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
     var isSending by remember { mutableStateOf(false) }
     var errMsg by remember { mutableStateOf<String?>(null) }
     
@@ -659,12 +861,20 @@ fun RenewDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
         title = { Text("تجديد باقة عميل", fontWeight = FontWeight.Bold, color = Gold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(text = "قم بتجديد باقة العميل وسيتم خصم سعر الباقة من رصيد محفظتك.", fontSize = 12.sp, color = TextGray)
+                Text(text = "قم بتقديم طلب تجديد باقة العميل. سيتم إرسال الطلب للموافقة وخصم المبلغ من رصيدك.", fontSize = 12.sp, color = TextGray)
                 
                 PremiumTextField(
                     value = username,
                     onValueChange = { username = it },
                     label = "اسم المستخدم (يوزر المشترك)",
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                PremiumTextField(
+                    value = amount,
+                    onValueChange = { amount = it },
+                    label = "سعر الباقة المراد دفعها (ل.س)",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
                 
@@ -676,8 +886,9 @@ fun RenewDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
         confirmButton = {
             PremiumButton(
                 onClick = {
-                    if (username.isBlank()) {
-                        errMsg = "الرجاء إدخال اسم المستخدم"
+                    val valAmount = amount.toDoubleOrNull()
+                    if (username.isBlank() || valAmount == null || valAmount <= 0.0) {
+                        errMsg = "الرجاء إدخال اسم مستخدم ومبلغ صحيح"
                         return@PremiumButton
                     }
                     isSending = true
@@ -685,11 +896,11 @@ fun RenewDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
                     scope.launch {
                         try {
                             val api = NetworkClient.getApiService(context)
-                            val res = api.createPaymentRequest(PaymentRequestPayload(username.trim(), 0.0))
-                            if (res.isSuccessful) {
+                            val res = api.createPaymentRequest(PaymentRequestPayload(username.trim(), valAmount))
+                            if (res.isSuccessful && res.body()?.success == true) {
                                 onSuccess()
                             } else {
-                                errMsg = "فشل التجديد: يوزر غير موجود أو رصيد غير كافٍ"
+                                errMsg = "فشل التجديد: " + (res.body()?.error ?: "خطأ غير معروف")
                             }
                         } catch (e: Exception) {
                             errMsg = "خطأ في الاتصال بالخادم"
@@ -709,4 +920,129 @@ fun RenewDialog(onDismiss: () -> Unit, onSuccess: () -> Unit) {
             TextButton(onClick = onDismiss) { Text("إلغاء", color = Color.Gray) }
         }
     )
+}
+
+// Dialog for paying directly from subscriber search results
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AgentPaymentDialog(
+    subscriber: Subscriber,
+    onDismiss: () -> Unit,
+    onSuccess: () -> Unit
+) {
+    var amount by remember { mutableStateOf(subscriber.price?.toString() ?: "") }
+    var isSending by remember { mutableStateOf(false) }
+    var errMsg by remember { mutableStateOf<String?>(null) }
+    
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تقديم طلب دفع / شحن", fontWeight = FontWeight.Bold, color = Gold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "تقديم طلب دفع للمشترك: ${subscriber.fullname ?: subscriber.username}",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Text(
+                    text = "الباقة الحالية: ${subscriber.plan_name ?: "باقة افتراضية"} (${subscriber.price?.toInt()?.toLocaleString() ?: 0} ل.س)",
+                    fontSize = 12.sp,
+                    color = TextGray
+                )
+                if ((subscriber.remaining_debt ?: 0f) > 0f) {
+                    Text(
+                        text = "الديون المستحقة: ${subscriber.remaining_debt?.toInt()?.toLocaleString()} ل.س",
+                        fontSize = 12.sp,
+                        color = Color(0xFFEF4444),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                PremiumTextField(
+                    value = amount,
+                    onValueChange = { amount = it },
+                    label = "المبلغ المراد دفعه (ل.س)",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                errMsg?.let {
+                    Text(text = it, color = Color(0xFFEF4444), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = {
+            PremiumButton(
+                onClick = {
+                    val valAmount = amount.toDoubleOrNull()
+                    if (valAmount == null || valAmount <= 0.0) {
+                        errMsg = "يرجى إدخال مبلغ صحيح أكبر من صفر"
+                        return@PremiumButton
+                    }
+                    isSending = true
+                    errMsg = null
+                    scope.launch {
+                        try {
+                            val api = NetworkClient.getApiService(context)
+                            val res = api.createPaymentRequest(PaymentRequestPayload(subscriber.username, valAmount))
+                            if (res.isSuccessful && res.body()?.success == true) {
+                                onSuccess()
+                            } else {
+                                errMsg = "فشل إرسال الطلب: " + (res.body()?.error ?: "خطأ غير معروف")
+                            }
+                        } catch (e: Exception) {
+                            errMsg = "خطأ في الاتصال بالخادم"
+                        } finally {
+                            isSending = false
+                        }
+                    }
+                },
+                enabled = !isSending,
+                modifier = Modifier.height(44.dp)
+            ) {
+                if (isSending) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(18.dp))
+                else Text("تأكيد وإرسال الطلب", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("إلغاء", color = Color.Gray) }
+        }
+    )
+}
+
+private fun tryLoadAgentProfileCache(
+    sessionManager: SessionManager,
+    onLoaded: (net.ghazlan.app.api.User) -> Unit
+): Boolean {
+    val cachedJson = sessionManager.cachedAgentProfile ?: return false
+    return try {
+        val gson = com.google.gson.Gson()
+        val user = gson.fromJson(cachedJson, net.ghazlan.app.api.User::class.java)
+        onLoaded(user)
+        true
+    } catch (e: Exception) {
+        e.printStackTrace()
+        false
+    }
+}
+
+private fun tryLoadAgentRequestsCache(
+    sessionManager: SessionManager,
+    onLoaded: (List<PaymentRequest>) -> Unit
+): Boolean {
+    val cachedJson = sessionManager.cachedPaymentRequests ?: return false
+    return try {
+        val gson = com.google.gson.Gson()
+        val listType = object : com.google.gson.reflect.TypeToken<List<PaymentRequest>>() {}.type
+        val list = gson.fromJson<List<PaymentRequest>>(cachedJson, listType)
+        onLoaded(list)
+        true
+    } catch (e: Exception) {
+        e.printStackTrace()
+        false
+    }
 }

@@ -37,15 +37,23 @@ export async function POST(request: Request) {
     const sets: string[] = [];
     const params: any[] = [];
 
-    const stringFields = ['admin_phone', 'mikrotik_host', 'mikrotik_user', 'mikrotik_pass', 'whatsapp_gateway_url', 'whatsapp_gateway_token'];
+    const stringFields = [
+      'admin_phone', 'mikrotik_host', 'mikrotik_user', 'mikrotik_pass', 
+      'whatsapp_gateway_url', 'whatsapp_gateway_token', 
+      'app_update_url', 'app_maintenance_message'
+    ];
     for (const field of stringFields) {
       if (data[field] !== undefined) {
         sets.push(`${field} = ?`);
-        params.push(String(data[field]).trim());
+        params.push(data[field] !== null ? String(data[field]).trim() : null);
       }
     }
 
-    const intFields = ['plan_2m_price', 'plan_4m_price', 'plan_6m_price', 'plan_8m_price', 'plan_16m_price', 'plan_24m_price', 'plan_30m_price', 'plan_60m_price', 'plan_120m_price', 'mikrotik_port'];
+    const intFields = [
+      'plan_2m_price', 'plan_4m_price', 'plan_6m_price', 'plan_8m_price', 'plan_16m_price', 
+      'plan_24m_price', 'plan_30m_price', 'plan_60m_price', 'plan_120m_price', 'mikrotik_port',
+      'app_min_version', 'app_force_update', 'app_maintenance_mode'
+    ];
     for (const field of intFields) {
       if (data[field] !== undefined) {
         sets.push(`${field} = ?`);

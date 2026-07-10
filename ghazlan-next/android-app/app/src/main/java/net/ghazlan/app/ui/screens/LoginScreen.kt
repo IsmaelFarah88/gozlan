@@ -167,11 +167,31 @@ fun LoginScreen(
                                         val body = response.body()!!
                                         val role = body.user.role
                                         
-                                        if (role == "subscriber" || role == "agent" || role == "admin") {
+                                        if (role == "subscriber" || role == "agent" || role == "admin" || role == "employee") {
                                             sessionManager.username = body.user.username
                                             sessionManager.userFullName = body.user.full_name
                                             sessionManager.userRole = role
                                             sessionManager.walletBalance = body.user.wallet_balance
+                                            
+                                            // Fetch and register FCM token
+                                            try {
+                                                com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                                                    if (task.isSuccessful && task.result != null) {
+                                                        val fToken = task.result
+                                                        sessionManager.fcmToken = fToken
+                                                        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                                            try {
+                                                                val fApi = NetworkClient.getApiService(context)
+                                                                fApi.registerDeviceToken(mapOf("token" to fToken, "device_type" to "android"))
+                                                            } catch (e: Exception) {
+                                                                e.printStackTrace()
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            } catch (e: Exception) {
+                                                e.printStackTrace()
+                                            }
                                             
                                             isLoading = false
                                             onLoginSuccess(role)
@@ -219,16 +239,6 @@ fun LoginScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-
-            // Settings link to change IP
-            TextButton(onClick = onChangeIp) {
-                Text(
-                    text = "⚙️ تغيير عنوان اتصال الخادم (IP)",
-                    color = Gold,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-            }
         }
     }
 }

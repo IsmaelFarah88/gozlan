@@ -115,13 +115,13 @@ fun AdminDashboard(
             ) {
                 Column {
                     Text(
-                        text = "غزلان نت - لوحة المدير",
+                        text = if (sessionManager.userRole == "employee") "غزلان نت - لوحة الموظف" else "غزلان نت - لوحة المدير",
                         color = Gold,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Black
                     )
                     Text(
-                        text = "مرحباً، ${sessionManager.userFullName ?: "المدير"}",
+                        text = "مرحباً، ${sessionManager.userFullName ?: if (sessionManager.userRole == "employee") "الموظف" else "المدير"}",
                         color = Color.White,
                         fontSize = 13.sp
                     )
@@ -132,6 +132,17 @@ fun AdminDashboard(
                         Icon(imageVector = Icons.Filled.Refresh, contentDescription = "تحديث", tint = Gold)
                     }
                     IconButton(onClick = {
+                        val token = sessionManager.fcmToken
+                        if (token != null) {
+                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                try {
+                                    val api = NetworkClient.getApiService(context)
+                                    api.unregisterDeviceToken(mapOf("token" to token))
+                                } catch (e: Exception) {
+                                    e.printStackTrace()
+                                }
+                            }
+                        }
                         sessionManager.logout()
                         onLogout()
                     }) {

@@ -1,7 +1,8 @@
-net.ghazlan.app-updated_navigation_xml-0 C:\work\gozlan\ghazlan-next\android-app\app\build\generated\updated_navigation_xml\debug
-net.ghazlan.app-packageDebugResources-1 C:\work\gozlan\ghazlan-next\android-app\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
-net.ghazlan.app-packageDebugResources-2 C:\work\gozlan\ghazlan-next\android-app\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
-net.ghazlan.app-debug-3 C:\work\gozlan\ghazlan-next\android-app\app\build\intermediates\merged_res\debug\mergeDebugResources
-net.ghazlan.app-debug-4 C:\work\gozlan\ghazlan-next\android-app\app\src\debug\res
-net.ghazlan.app-main-5 C:\work\gozlan\ghazlan-next\android-app\app\src\main\res
+net.ghazlan.app-res-0 C:\work\gozlan\ghazlan-next\android-app\app\build\generated\res\processDebugGoogleServices
+net.ghazlan.app-updated_navigation_xml-1 C:\work\gozlan\ghazlan-next\android-app\app\build\generated\updated_navigation_xml\debug
+net.ghazlan.app-packageDebugResources-2 C:\work\gozlan\ghazlan-next\android-app\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+net.ghazlan.app-packageDebugResources-3 C:\work\gozlan\ghazlan-next\android-app\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+net.ghazlan.app-debug-4 C:\work\gozlan\ghazlan-next\android-app\app\build\intermediates\merged_res\debug\mergeDebugResources
+net.ghazlan.app-debug-5 C:\work\gozlan\ghazlan-next\android-app\app\src\debug\res
+net.ghazlan.app-main-6 C:\work\gozlan\ghazlan-next\android-app\app\src\main\res
 gradleHome-0 C:\Users\IsmaelFarah\.gradle

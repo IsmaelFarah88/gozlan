@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">غزلان نت</string>
+    <string name="default_web_client_id" translatable="false">232621109013-turdvrj9cd9h10e3utb0th3dbvqitbrs.apps.googleusercontent.com</string>
+    <string name="gcm_defaultSenderId" translatable="false">232621109013</string>
+    <string name="google_api_key" translatable="false">AIzaSyBci3sGE-L3-2pcdBNWqIJ2VaJ3762Hf_w</string>
+    <string name="google_app_id" translatable="false">1:232621109013:android:f2018366335badb3b5c31c</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyBci3sGE-L3-2pcdBNWqIJ2VaJ3762Hf_w</string>
+    <string name="google_storage_bucket" translatable="false">test-b3ce1.firebasestorage.app</string>
+    <string name="project_id" translatable="false">test-b3ce1</string>
     <style name="Theme.GhazlanNet" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">#030712</item>
         <item name="android:windowBackground">#030712</item>
