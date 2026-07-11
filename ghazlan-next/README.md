@@ -1,36 +1,185 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🗺️ Gozlan
 
-## Getting Started
+تطبيق ويب حديث مبني بتقنيات عصرية لعرض وإدارة البيانات الجغرافية والخرائط بشكل تفاعلي.
 
-First, run the development server:
+**الموقع المباشر:** [https://gozlan-neon.vercel.app](https://gozlan-neon.vercel.app)
+
+---
+
+## 📋 المحتويات
+
+- [المميزات](#-المميزات)
+- [المتطلبات](#-المتطلبات)
+- [التثبيت والإعداد](#-التثبيت-والإعداد)
+- [التطوير](#-التطوير)
+- [البنية الأساسية](#-البنية-الأساسية)
+- [التقنيات المستخدمة](#-التقنيات-المستخدمة)
+- [المساهمة](#-المساهمة)
+
+---
+
+## ✨ المميزات
+
+- 🗺️ عرض خرائط تفاعلية باستخدام Leaflet
+- 🔐 نظام مصادقة آمن مع JWT و Bcrypt
+- 💾 قاعدة بيانات MySQL قوية
+- ⚡ أداء سريع مع Next.js 16
+- 🎨 واجهة مستخدم جميلة مع Tailwind CSS
+- 📱 تصميم responsive يعمل على جميع الأجهزة
+- 🔍 التحقق من صحة البيانات مع Zod
+- 📦 معمارية حديثة وقابلة للتوسع
+
+---
+
+## 📦 المتطلبات
+
+قبل البدء، تأكد من تثبيت:
+
+- **Node.js** (الإصدار 18 أو أحدث)
+- **npm** أو **yarn**
+- **MySQL** (قاعدة البيانات)
+
+---
+
+## 🚀 التثبيت والإعداد
+
+### 1️⃣ استنساخ المستودع
+
+```bash
+git clone https://github.com/IsmaelFarah88/gozlan.git
+cd gozlan/ghazlan-next
+```
+
+### 2️⃣ تثبيت الاعتماديات
+
+```bash
+npm install
+```
+
+### 3️⃣ إعداد متغيرات البيئة
+
+أنشئ ملف `.env.local` وأضف المتغيرات الضرورية:
+
+```env
+# قاعدة البيانات
+DATABASE_URL=mysql://user:password@localhost:3306/gozlan
+
+# المفاتيح السرية
+JWT_SECRET=your_jwt_secret_key_here
+BCRYPT_SALT_ROUNDS=10
+
+# محدد الموارد (CORS)
+NEXT_PUBLIC_API_URL=http://localhost:3000
+```
+
+### 4️⃣ تشغيل خادم التطوير
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+الموقع سيكون متاح على: `http://localhost:3000`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 💻 التطوير
 
-## Learn More
+### الأوامر المتاحة
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# خادم التطوير
+npm run dev
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# بناء للإنتاج
+npm run build
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# تشغيل النسخة المنتجة
+npm start
 
-## Deploy on Vercel
+# فحص الأخطاء (Linting)
+npm run lint
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🏗️ البنية الأساسية
+
+```
+ghazlan-next/
+├── src/
+│   ├── app/              # صفحات التطبيق
+│   ├── components/       # مكونات React
+│   ├── lib/             # دوال مساعدة
+│   └── api/             # نقاط النهاية (API)
+├── public/              # الملفات الثابتة
+├── package.json         # الاعتماديات والإعدادات
+└── tsconfig.json        # إعدادات TypeScript
+```
+
+---
+
+## 🛠️ التقنيات المستخدمة
+
+### Frontend
+- **React 19** - مكتبة الواجهات
+- **Next.js 16** - إطار العمل الرئيسي
+- **TypeScript** - لغة البرمجة
+- **Tailwind CSS 4** - تنسيق النمط
+- **Leaflet** - مكتبة الخرائط
+
+### Backend & Security
+- **Node.js** - بيئة التشغيل
+- **JWT** - مصادقة الرموز
+- **Bcryptjs** - تشفير كلمات المرور
+- **Zod** - التحقق من صحة البيانات
+
+### Database
+- **MySQL 2** - قاعدة البيانات
+
+### أدوات التطوير
+- **ESLint** - فحص الكود
+- **PostCSS** - معالج CSS متقدم
+
+---
+
+## 🤝 المساهمة
+
+نرحب بمساهماتك! 
+
+### خطوات المساهمة:
+
+1. انسخ المستودع
+2. أنشئ فرع للميزة الجديدة (`git checkout -b feature/amazing-feature`)
+3. احفظ التغييرات (`git commit -m 'Add amazing feature'`)
+4. ادفع للفرع (`git push origin feature/amazing-feature`)
+5. افتح Pull Request
+
+---
+
+## 📊 معلومات المستودع
+
+| المعلومة | التفاصيل |
+|---------|----------|
+| **اللغة** | TypeScript |
+| **الحالة** | نشط وقيد التطوير |
+| **الإصدار** | 0.1.0 |
+| **الرخصة** | غير محددة حالياً |
+
+---
+
+## 📧 التواصل
+
+للأسئلة أو الاقتراحات، تواصل مع:
+- **GitHub:** [@IsmaelFarah88](https://github.com/IsmaelFarah88)
+
+---
+
+## 📝 ملاحظات
+
+- المشروع قيد التطوير النشط
+- يتم التحديث المستمر للميزات والإصلاحات
+- تأكد من تحديث الاعتماديات بشكل دوري
+
+---
+
+**شكراً لاستخدامك Gozlan!** 🙏
